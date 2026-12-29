@@ -197,7 +197,8 @@ function meView(M){
    <div class="sec"><h2>Backup</h2></div>
    <div class="card"><p class="mut" style="margin:0 0 12px;font-size:14px">${plural(Object.keys(S.habits).length,'habit')} and ${plural(Object.keys(S.logs).length,'entry','entries')}. Synced to your server; a copy is kept on this device for offline use.${OUT.length?' '+plural(OUT.length,'change')+' waiting to sync.':''}</p>
    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="dl">Download JSON</button><button class="btn sm" data-act="copy">Copy JSON</button><button class="btn sm" data-act="restoreOpen">Restore from backup</button></div></div>
-   <div class="sec"><h2>Account</h2></div><div class="card" style="display:flex;align-items:center;gap:12px"><p class="mut" style="margin:0;font-size:14px;flex:1">Signed in on this device. Signing out also clears the offline copy here.</p><button class="btn sm dang" data-act="logout">Sign out</button></div>`;
+   <div class="sec"><h2>Account</h2></div><div class="card"><p style="margin:0 0 4px;font-weight:600">${esc(S.user?.name||S.user?.email||'Signed in')}</p>${S.user?.name?`<p class="mut" style="margin:0;font-size:14px">${esc(S.user.email)}</p>`:''}<p class="mini" style="margin:8px 0 12px">Signing out also clears the offline copy on this device.</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="pwOpen">Change password</button><button class="btn sm" data-act="logout">Sign out</button><button class="btn sm" data-act="logoutAll">Sign out everywhere</button><button class="btn sm dang" data-act="delAcctOpen">Delete account…</button></div></div>`;
 }
 
 function look(){return lsGet('ht2027-look',{})}

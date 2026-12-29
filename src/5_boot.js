@@ -7,6 +7,8 @@ function restoreSheet(sh){const p=sh.preview;return{title:'Restore from backup',
    <div class="fld"><div class="lbl">…or paste the JSON</div><textarea class="inp" id="rtext" data-r="text" rows="6" placeholder='{"habits":{…},"logs":{…}}'>${esc(sh.text||'')}</textarea></div>
    ${p?`<div class="warnbox" style="background:var(--soft)">Found <b>${plural(p.h.length,'habit')}</b> and <b>${plural(p.l.length,'entry','entries')}</b>. Items with the same id will be replaced.</div>`:''}`,
   foot:p?`<button class="btn" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="restoreGo" ${sh.busy?'disabled':''}>Restore</button>`:`<button class="btn" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="restoreCheck">Check backup</button>`}}
+function pwSheet(sh){return{title:'Change password',sub:'Other devices will be signed out',body:`${sh.err?`<div class="errbox">${esc(sh.err)}</div>`:''}<div class="fld"><label class="lbl" for="pw0">Current password</label><input class="inp" id="pw0" type="password" autocomplete="current-password"></div><div class="fld"><label class="lbl" for="pw1">New password <span class="mut">at least 8 characters</span></label><input class="inp" id="pw1" type="password" autocomplete="new-password"></div>`,foot:`<button class="btn" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="pwGo">Change password</button>`}}
+function delAcctSheet(sh){return{title:'Delete account',sub:'This can’t be undone',body:`${sh.err?`<div class="errbox">${esc(sh.err)}</div>`:''}<p style="margin:0 0 14px">This permanently deletes your account and every habit and entry in it, on all devices. Download a backup first if you might want your data later.</p><button class="btn sm" data-act="dl" style="margin-bottom:14px">Download backup first</button><div class="fld"><label class="lbl" for="pwd">Type your password to confirm</label><input class="inp" id="pwd" type="password" autocomplete="current-password"></div>`,foot:`<button class="btn" data-act="closeSheet">Keep my account</button><button class="btn pri" style="background:var(--bad);border-color:var(--bad);color:#fff" data-act="delAcctGo">Delete everything</button>`}}
 function parseBackup(txt){let j;try{j=JSON.parse(txt)}catch(e){throw'That isn’t valid JSON.'}if(!j||typeof j!=='object')throw'That isn’t a backup.';
   const arr=x=>Array.isArray(x)?x:x&&typeof x==='object'?Object.values(x):[];
   const h=arr(j.habits).filter(x=>x&&typeof x.id==='string'&&/^[\w-]{1,80}$/.test(x.id)&&typeof x.name==='string'&&Array.isArray(x.fields));
@@ -72,7 +74,12 @@ const A={
   mode:el=>{const L=look();L.mode=el.dataset.v;try{localStorage.setItem('ht2027-look',JSON.stringify(L))}catch(e){}window.htApplyTheme(L.theme,L.mode);render()},
   // backup
   dl:()=>{try{const u=URL.createObjectURL(new Blob([backupJSON()],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=`habit-backup-${TODAY}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Backup downloaded')}catch(e){toast('Download didn’t work here. Try Copy JSON instead.')}},
-  logout:()=>logout(),
+  logout:()=>logout(false),
+  logoutAll:()=>logout(true),
+  pwOpen:()=>{S.sheet={k:'pw',err:''};openSheet()},
+  pwGo:async()=>{const sh=S.sheet;try{await api('POST','/api/password',{current:$('#pw0').value,password:$('#pw1').value});closeSheet();toast('Password changed. Other devices are signed out.')}catch(e){sh.err=e.body?.error==='wrong_password'?'Your current password isn’t right.':e.body?.error==='weak_password'?'Use at least 8 characters.':'Couldn’t change it — check your connection.';openSheet()}},
+  delAcctOpen:()=>{S.sheet={k:'delacct',err:''};openSheet()},
+  delAcctGo:async()=>{const sh=S.sheet;try{await api('POST','/api/delete-account',{password:$('#pwd').value});clearLocal();location.reload()}catch(e){sh.err=e.body?.error==='wrong_password'?'That password isn’t right.':'Couldn’t delete it — check your connection.';openSheet()}},
   copy:async()=>{try{await navigator.clipboard.writeText(backupJSON());toast('Backup copied to the clipboard')}catch(e){S.sheet={k:'copy'};openSheet()}},
   restoreOpen:()=>{S.sheet={k:'restore',text:'',err:'',preview:null};openSheet()},
   restoreCheck:()=>{const sh=S.sheet;try{sh.preview=parseBackup(sh.text||'');sh.err=''}catch(e){sh.err=typeof e==='string'?e:'Couldn’t read that backup.';sh.preview=null}openSheet()},
@@ -105,6 +112,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sheet)closeSheet(
 
 /* ================= boot ================= */
 $('#lform').addEventListener('submit',doLogin);
+$('#login').addEventListener('click',e=>{const b=e.target.closest('[data-lmode]');if(b){LMODE=b.dataset.lmode;renderLogin()}});
 setInterval(()=>{if(today()!==TODAY){const was=TODAY;TODAY=today();if(S.date===was)S.date=TODAY;S.rev++;if(!S.sheet)render()}},60000);
 {const d=lsGet(UK,null);if(d&&Date.now()-(d.t||0)<12*3600e3){if(d.tab)S.tab=d.tab;if(isDate(d.date)&&d.date<=today())S.date=d.date;S.sheet=d.sheet||null;S.hmF=d.hmF||'all';S.hmY=d.hmY||null}}
 render();initStore();

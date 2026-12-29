@@ -263,15 +263,18 @@ function badges(M){const out={};for(const b of BDG){let ok=false;try{ok=!!b[3](M
    version it was based on. If another device changed the same item first, the server refuses
    (409) and the newer version wins here, so nothing you wrote elsewhere is silently overwritten. */
 const CK='ht-cache-v1',QK='ht-outbox-v1',UK='ht-ui-v1';
-let VER={},SINCE=0,OUT=[],syncing=false,pumping=false,synced=false;
+let VER={},SINCE=0,OUT=[],syncing=false,pumping=false,synced=false,UID=null,CFG={signups:'open'};
 function note(t){$('#note').textContent=t||''}
 function bump(){S.rev++;render();if(S.sheet&&!$('#shw').classList.contains('open'))openSheet()}
 const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-function saveCache(){lsSet(CK,{habits:S.habits,logs:S.logs,ver:VER,since:SINCE})}
-function loadCache(){const c=lsGet(CK,null);if(c){S.habits=c.habits||{};S.logs=c.logs||{};VER=c.ver||{};SINCE=c.since||0;S.cached=true}OUT=lsGet(QK,[])}
+function saveCache(){lsSet(CK,{uid:UID,user:S.user,habits:S.habits,logs:S.logs,ver:VER,since:SINCE})}
+function loadCache(){const c=lsGet(CK,null);if(c){UID=c.uid||null;S.user=c.user||null;S.habits=c.habits||{};S.logs=c.logs||{};VER=c.ver||{};SINCE=c.since||0;S.cached=true}OUT=lsGet(QK,[])}
+/** a different account on this device: drop the previous account's copy and unsent changes */
+function switchUser(u){if(UID&&u&&UID===u.id){S.user=u;return}UID=u?u.id:null;S.user=u||null;S.habits={};S.logs={};VER={};SINCE=0;OUT=[];lsSet(QK,OUT);S.okH=S.okL=false;synced=false;saveCache();bump()}
 class HttpErr extends Error{constructor(s,b){super('HTTP '+s);this.status=s;this.body=b}}
 async function api(method,url,body){
+  if(method!=='GET'&&!body)body={};
   let r;try{r=await fetch(url,{method,headers:body?{'content-type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin',cache:'no-store'})}catch(e){throw new HttpErr(0)}
   const ct=r.headers.get('content-type')||'';const j=ct.includes('application/json')?await r.json().catch(()=>null):null;
   if(!r.ok)throw new HttpErr(r.status,j);
@@ -290,8 +293,10 @@ async function sync(){
   if(syncing||!S.auth)return;syncing=true;
   const wake=setTimeout(()=>{S.waking=true;statusNote()},4000);
   try{
+    if(!UID){const me=await api('GET','/api/me');switchUser(me.user)}
     const j=await api('GET','/api/sync?since='+encodeURIComponent(SINCE));
-    let ch=false;
+    if(j.user&&j.user.id!==UID){switchUser(j.user);syncing=false;clearTimeout(wake);return sync()}
+    S.user=j.user||S.user;let ch=false;
     for(const c of['habits','logs'])for(const d of j[c]||[]){const k=c+'/'+d.id;if(pending(k))continue;
       if(d.deleted){if(S[c][d.id]){delete S[c][d.id];ch=true}}else{S[c][d.id]=d.data;ch=true}VER[k]=d.v}
     SINCE=j.now;S.okH=S.okL=true;S.cached=true;S.offline=false;saveCache();
@@ -324,22 +329,32 @@ async function pump(){
     }
   }finally{pumping=false;saveCache();statusNote();if(conflicts){bump();toast(`${plural(conflicts,'item')} changed on another device — showing the latest version.`)}}
 }
-function showLogin(){S.auth=false;note('');$('#login').hidden=false;setTimeout(()=>$('#pw')?.focus(),60)}
+function showLogin(){S.auth=false;note('');renderLogin();$('#login').hidden=false;setTimeout(()=>($('#em')||$('#pw'))?.focus(),60)}
+let LMODE='in';
+function renderLogin(){const up=LMODE==='up',can=CFG.signups!=='closed';
+  $('#ltabs').innerHTML=can?`<div class="seg" style="margin-bottom:16px"><button type="button" class="${!up?'on':''}" data-lmode="in">Sign in</button><button type="button" class="${up?'on':''}" data-lmode="up">Create account</button></div>`:'';
+  $('#lname').hidden=!up;$('#linv').hidden=!(up&&CFG.signups==='invite');
+  $('#pw').autocomplete=up?'new-password':'current-password';$('#lhint').textContent=up?'At least 8 characters.':'';
+  $('#lbtn').textContent=up?'Create account':'Sign in';$('#lsub').textContent=up?'Make an account to keep your habits in sync across your devices.':'Sign in to open your habits on this device.';$('#lerr').textContent=''}
+const LERR={wrong_login:'That email and password don’t match.',email_taken:'There’s already an account with that email — sign in instead.',bad_email:'That doesn’t look like an email address.',weak_password:'Use at least 8 characters for the password.',bad_invite:'That invite code isn’t right.',signups_closed:'New accounts aren’t open right now.',too_many_tries:'Too many tries — wait a while and try again.'};
 async function doLogin(e){
-  e.preventDefault();const b=$('#lbtn');$('#lerr').textContent='';b.disabled=true;b.textContent='Signing in…';
-  try{await api('POST','/api/login',{password:$('#pw').value});S.auth=true;$('#login').hidden=true;$('#pw').value='';await sync()}
-  catch(er){$('#lerr').textContent=er.status===401?'That password isn’t right.':er.status===429?'Too many tries — wait 15 minutes and try again.':'Can’t reach the server — it may be waking up. Try again in a moment.'}
-  finally{b.disabled=false;b.textContent='Sign in'}
+  e.preventDefault();const b=$('#lbtn'),up=LMODE==='up';$('#lerr').textContent='';b.disabled=true;const label=b.textContent;b.textContent=up?'Creating…':'Signing in…';
+  try{const body={email:$('#em').value,password:$('#pw').value};if(up){body.name=$('#nm').value;body.invite=$('#inv').value}
+    const r=await api('POST',up?'/api/signup':'/api/login',body);
+    switchUser(r.user);S.auth=true;$('#login').hidden=true;$('#pw').value='';await sync();if(up)toast(`Welcome${r.user.name?', '+esc(r.user.name):''}! Add your first habit to get started.`)}
+  catch(er){$('#lerr').textContent=(er.body&&LERR[er.body.error])||(er.status?'Something went wrong ('+er.status+'). Try again.':'Can’t reach the server — it may be waking up. Try again in a moment.')}
+  finally{b.disabled=false;b.textContent=label}
 }
-async function logout(){
+function clearLocal(){for(const k of[CK,QK,UK])try{localStorage.removeItem(k)}catch(e){}}
+async function logout(everywhere){
   if(OUT.length){toast(`Wait until ${plural(OUT.length,'change')} ${OUT.length===1?'has':'have'} synced, then sign out.`);return}
-  try{await api('POST','/api/logout')}catch(e){}
-  for(const k of[CK,QK,UK])try{localStorage.removeItem(k)}catch(e){}
-  location.reload();
+  try{await api('POST',everywhere?'/api/signout-everywhere':'/api/logout')}catch(e){if(everywhere){toast('Couldn’t reach the server — try again.');return}}
+  clearLocal();location.reload();
 }
 let uiT=0;
 function saveUI(){clearTimeout(uiT);uiT=setTimeout(()=>lsSet(UK,{tab:S.tab,date:S.date,sheet:S.sheet,hmF:S.hmF,hmY:S.hmY,t:Date.now()}),250)}
 function initStore(){
+  api('GET','/api/config').then(c=>{CFG=c;if(!S.auth)renderLogin()}).catch(()=>{});
   loadCache();if(S.cached)bump();statusNote();sync();
   setInterval(()=>{if(document.visibilityState==='visible'){sync();pump()}},30000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
@@ -546,7 +561,8 @@ function meView(M){
    <div class="sec"><h2>Backup</h2></div>
    <div class="card"><p class="mut" style="margin:0 0 12px;font-size:14px">${plural(Object.keys(S.habits).length,'habit')} and ${plural(Object.keys(S.logs).length,'entry','entries')}. Synced to your server; a copy is kept on this device for offline use.${OUT.length?' '+plural(OUT.length,'change')+' waiting to sync.':''}</p>
    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="dl">Download JSON</button><button class="btn sm" data-act="copy">Copy JSON</button><button class="btn sm" data-act="restoreOpen">Restore from backup</button></div></div>
-   <div class="sec"><h2>Account</h2></div><div class="card" style="display:flex;align-items:center;gap:12px"><p class="mut" style="margin:0;font-size:14px;flex:1">Signed in on this device. Signing out also clears the offline copy here.</p><button class="btn sm dang" data-act="logout">Sign out</button></div>`;
+   <div class="sec"><h2>Account</h2></div><div class="card"><p style="margin:0 0 4px;font-weight:600">${esc(S.user?.name||S.user?.email||'Signed in')}</p>${S.user?.name?`<p class="mut" style="margin:0;font-size:14px">${esc(S.user.email)}</p>`:''}<p class="mini" style="margin:8px 0 12px">Signing out also clears the offline copy on this device.</p>
+   <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="pwOpen">Change password</button><button class="btn sm" data-act="logout">Sign out</button><button class="btn sm" data-act="logoutAll">Sign out everywhere</button><button class="btn sm dang" data-act="delAcctOpen">Delete account…</button></div></div>`;
 }
 
 function look(){return lsGet('ht2027-look',{})}
@@ -588,7 +604,7 @@ function celebrate(a,b,D,extra=[]){
 /* ================= sheet frame ================= */
 function openSheet(){const sh=S.sheet,w=$('#shw');if(!sh){w.classList.remove('open');w.setAttribute('aria-hidden','true');return}
   const body=$('#sh .body'),keep=body&&w.classList.contains('open')?body.scrollTop:0;
-  const r=sh.k==='log'?logSheet(sh):sh.k==='edit'?editSheet(sh):sh.k==='new'?newSheet():sh.k==='restore'?restoreSheet(sh):sh.k==='copy'?copySheet(sh):null;
+  const r=sh.k==='log'?logSheet(sh):sh.k==='edit'?editSheet(sh):sh.k==='new'?newSheet():sh.k==='restore'?restoreSheet(sh):sh.k==='copy'?copySheet(sh):sh.k==='pw'?pwSheet(sh):sh.k==='delacct'?delAcctSheet(sh):null;
   if(!r){if(!S.okH){w.classList.remove('open');return}S.sheet=null;return openSheet()}
   $('#sh').innerHTML=`<div class="grab"></div><div class="top">${r.icon||''}<div style="flex:1;min-width:0"><h2>${r.title}</h2>${r.sub?`<div class="sub">${r.sub}</div>`:''}</div><button class="ib" data-act="closeSheet" aria-label="Close">${ICON.x}</button></div><div class="body">${r.body}</div>${r.foot?`<div class="foot">${r.foot}</div>`:''}`;
   w.classList.add('open');w.setAttribute('aria-hidden','false');$('#sh .body').scrollTop=keep;
@@ -782,6 +798,8 @@ function restoreSheet(sh){const p=sh.preview;return{title:'Restore from backup',
    <div class="fld"><div class="lbl">…or paste the JSON</div><textarea class="inp" id="rtext" data-r="text" rows="6" placeholder='{"habits":{…},"logs":{…}}'>${esc(sh.text||'')}</textarea></div>
    ${p?`<div class="warnbox" style="background:var(--soft)">Found <b>${plural(p.h.length,'habit')}</b> and <b>${plural(p.l.length,'entry','entries')}</b>. Items with the same id will be replaced.</div>`:''}`,
   foot:p?`<button class="btn" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="restoreGo" ${sh.busy?'disabled':''}>Restore</button>`:`<button class="btn" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="restoreCheck">Check backup</button>`}}
+function pwSheet(sh){return{title:'Change password',sub:'Other devices will be signed out',body:`${sh.err?`<div class="errbox">${esc(sh.err)}</div>`:''}<div class="fld"><label class="lbl" for="pw0">Current password</label><input class="inp" id="pw0" type="password" autocomplete="current-password"></div><div class="fld"><label class="lbl" for="pw1">New password <span class="mut">at least 8 characters</span></label><input class="inp" id="pw1" type="password" autocomplete="new-password"></div>`,foot:`<button class="btn" data-act="closeSheet">Cancel</button><button class="btn pri" data-act="pwGo">Change password</button>`}}
+function delAcctSheet(sh){return{title:'Delete account',sub:'This can’t be undone',body:`${sh.err?`<div class="errbox">${esc(sh.err)}</div>`:''}<p style="margin:0 0 14px">This permanently deletes your account and every habit and entry in it, on all devices. Download a backup first if you might want your data later.</p><button class="btn sm" data-act="dl" style="margin-bottom:14px">Download backup first</button><div class="fld"><label class="lbl" for="pwd">Type your password to confirm</label><input class="inp" id="pwd" type="password" autocomplete="current-password"></div>`,foot:`<button class="btn" data-act="closeSheet">Keep my account</button><button class="btn pri" style="background:var(--bad);border-color:var(--bad);color:#fff" data-act="delAcctGo">Delete everything</button>`}}
 function parseBackup(txt){let j;try{j=JSON.parse(txt)}catch(e){throw'That isn’t valid JSON.'}if(!j||typeof j!=='object')throw'That isn’t a backup.';
   const arr=x=>Array.isArray(x)?x:x&&typeof x==='object'?Object.values(x):[];
   const h=arr(j.habits).filter(x=>x&&typeof x.id==='string'&&/^[\w-]{1,80}$/.test(x.id)&&typeof x.name==='string'&&Array.isArray(x.fields));
@@ -847,7 +865,12 @@ const A={
   mode:el=>{const L=look();L.mode=el.dataset.v;try{localStorage.setItem('ht2027-look',JSON.stringify(L))}catch(e){}window.htApplyTheme(L.theme,L.mode);render()},
   // backup
   dl:()=>{try{const u=URL.createObjectURL(new Blob([backupJSON()],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=`habit-backup-${TODAY}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Backup downloaded')}catch(e){toast('Download didn’t work here. Try Copy JSON instead.')}},
-  logout:()=>logout(),
+  logout:()=>logout(false),
+  logoutAll:()=>logout(true),
+  pwOpen:()=>{S.sheet={k:'pw',err:''};openSheet()},
+  pwGo:async()=>{const sh=S.sheet;try{await api('POST','/api/password',{current:$('#pw0').value,password:$('#pw1').value});closeSheet();toast('Password changed. Other devices are signed out.')}catch(e){sh.err=e.body?.error==='wrong_password'?'Your current password isn’t right.':e.body?.error==='weak_password'?'Use at least 8 characters.':'Couldn’t change it — check your connection.';openSheet()}},
+  delAcctOpen:()=>{S.sheet={k:'delacct',err:''};openSheet()},
+  delAcctGo:async()=>{const sh=S.sheet;try{await api('POST','/api/delete-account',{password:$('#pwd').value});clearLocal();location.reload()}catch(e){sh.err=e.body?.error==='wrong_password'?'That password isn’t right.':'Couldn’t delete it — check your connection.';openSheet()}},
   copy:async()=>{try{await navigator.clipboard.writeText(backupJSON());toast('Backup copied to the clipboard')}catch(e){S.sheet={k:'copy'};openSheet()}},
   restoreOpen:()=>{S.sheet={k:'restore',text:'',err:'',preview:null};openSheet()},
   restoreCheck:()=>{const sh=S.sheet;try{sh.preview=parseBackup(sh.text||'');sh.err=''}catch(e){sh.err=typeof e==='string'?e:'Couldn’t read that backup.';sh.preview=null}openSheet()},
@@ -880,6 +903,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sheet)closeSheet(
 
 /* ================= boot ================= */
 $('#lform').addEventListener('submit',doLogin);
+$('#login').addEventListener('click',e=>{const b=e.target.closest('[data-lmode]');if(b){LMODE=b.dataset.lmode;renderLogin()}});
 setInterval(()=>{if(today()!==TODAY){const was=TODAY;TODAY=today();if(S.date===was)S.date=TODAY;S.rev++;if(!S.sheet)render()}},60000);
 {const d=lsGet(UK,null);if(d&&Date.now()-(d.t||0)<12*3600e3){if(d.tab)S.tab=d.tab;if(isDate(d.date)&&d.date<=today())S.date=d.date;S.sheet=d.sheet||null;S.hmF=d.hmF||'all';S.hmY=d.hmY||null}}
 render();initStore();

@@ -154,14 +154,17 @@ textarea.inp{min-height:76px;resize:vertical}
 #login p{margin:0 0 22px;opacity:.8}
 #login .inp{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.25);color:#fff}
 #login .inp::placeholder{color:rgba(255,255,255,.6)}
+#login .seg{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.2)}#login .seg button{color:rgba(255,255,255,.75)}#login .seg button.on{background:#fff;color:var(--band)}
 #lerr{color:#ffc2b5;min-height:22px;font-size:14px;margin:8px 0}
 </style>
 <div id="login" hidden><form id="lform" autocomplete="on">
   <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="23" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="6"/><circle cx="28" cy="28" r="23" fill="none" stroke="var(--acc)" stroke-width="6" stroke-linecap="round" stroke-dasharray="108 145" transform="rotate(-90 28 28)"/><path d="M19 28.5l6 6 12-12.5" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  <h1>Habit tracker</h1><p>Enter your password to open your habits on this device.</p>
-  <input type="text" name="username" value="me" autocomplete="username" hidden>
-  <label for="pw" class="lbl" style="color:#fff">Password</label>
-  <input class="inp" id="pw" name="password" type="password" autocomplete="current-password" required>
+  <h1>Habit tracker</h1><p id="lsub">Sign in to open your habits on this device.</p>
+  <div id="ltabs"></div>
+  <div id="lname" hidden class="fld"><label for="nm" class="lbl" style="color:#fff">Your name <span class="mut" style="color:rgba(255,255,255,.65)">optional</span></label><input class="inp" id="nm" name="name" autocomplete="given-name" maxlength="60"></div>
+  <div class="fld"><label for="em" class="lbl" style="color:#fff">Email</label><input class="inp" id="em" name="email" type="email" autocomplete="username" inputmode="email" required></div>
+  <div class="fld" style="margin-bottom:4px"><label for="pw" class="lbl" style="color:#fff">Password <span class="mut" id="lhint" style="color:rgba(255,255,255,.65)"></span></label><input class="inp" id="pw" name="password" type="password" autocomplete="current-password" required minlength="8"></div>
+  <div id="linv" hidden class="fld" style="margin-top:12px"><label for="inv" class="lbl" style="color:#fff">Invite code</label><input class="inp" id="inv" name="invite" autocomplete="off"></div>
   <div id="lerr" role="alert"></div>
   <button class="btn pri wide" id="lbtn" type="submit">Sign in</button>
 </form></div>

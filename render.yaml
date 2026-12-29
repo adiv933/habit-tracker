@@ -11,7 +11,7 @@ services:
         value: production
       - key: MONGODB_URI
         sync: false
-      - key: APP_PASSWORD
-        sync: false
+      - key: SIGNUPS
+        value: open
       - key: SESSION_SECRET
         generateValue: true

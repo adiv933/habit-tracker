@@ -2,7 +2,9 @@
 
 A private, phone-first habit and skill tracker. It runs as a small Node/Express server with MongoDB Atlas storage and installs on your phone like an app.
 
-- **One password, one user.** Signing in sets a 180-day cookie on that device. Changing `APP_PASSWORD` signs out every device.
+- **Accounts for anyone.** People sign up with email and password, and each account's habits are completely separate: every record is stored with its owner's id and every query is filtered by it. Passwords are hashed with scrypt, and a session lasts 180 days per device.
+- **You control sign-ups.** `SIGNUPS=open` lets anyone sign up, `invite` requires `INVITE_CODE`, and `closed` allows existing accounts only.
+- **Account controls (Me tab).** Change password (signs out your other devices), sign out everywhere, and delete account (removes all of that person's data).
 - **Works offline.** The app keeps a copy of your data on each device and queues changes made offline, then sends them when you're back online.
 - **No silent overwrites.** Every write carries the version it was based on. If another device changed the same item first, the newer version wins and you're told.
 - **Free hosting sleeps.** On Render's free plan the server sleeps after 15 minutes idle and takes about a minute to wake. The app still opens instantly from its cached copy and syncs once the server is up.
@@ -17,11 +19,11 @@ A private, phone-first habit and skill tracker. It runs as a small Node/Express 
 
 ### 2. Render (free web service)
 1. At https://render.com, choose **New → Blueprint** and pick this repo. `render.yaml` sets everything up.
-2. When asked, enter `MONGODB_URI` (from Atlas) and `APP_PASSWORD` (your sign-in password). `SESSION_SECRET` is generated for you.
+2. When asked, enter `MONGODB_URI` (from Atlas). `SESSION_SECRET` is generated for you, and `SIGNUPS` starts as `open`. To require an invite code instead, set `SIGNUPS=invite` and `INVITE_CODE`.
 3. Deploy. Your app will be at `https://habit-tracker-XXXX.onrender.com`.
 
 ### 3. Phone
-Open the Render URL, sign in, then add it to your home screen:
+Open the Render URL, create your account, then add it to your home screen:
 - **iPhone (Safari):** Share → Add to Home Screen.
 - **Android (Chrome):** ⋮ → Install app (or Add to Home screen).
 
@@ -36,11 +38,17 @@ npm run dev            # http://localhost:3000
 The front end lives in `src/`. Run `./build.sh` after editing to regenerate `public/index.html` and `public/app.js`.
 
 ## API
-All routes except login need the session cookie.
-- `POST /api/login` with `{password}`, and `POST /api/logout`
+All routes except config, signup and login need the session cookie. Every POST, PUT and DELETE must be JSON from the app's own origin.
+- `GET /api/config` returns the sign-up mode
+- `POST /api/signup` with `{email, password, name?, invite?}`, `POST /api/login` with `{email, password}`, and `POST /api/logout`
+- `GET /api/me`, `POST /api/password` with `{current, password}`, `POST /api/signout-everywhere`, and `POST /api/delete-account` with `{password}`
 - `GET /api/sync?since=<ms>` returns habits and logs changed since that time, deletions included
 - `PUT /api/:coll/:id` with `{data, base}` writes only if the stored version is still `base` (0 means new). A mismatch returns `409` with the current version.
 - `DELETE /api/:coll/:id` with `{base}` works the same way and leaves a deletion marker that other devices pick up
+
+## Not included yet
+- **Password reset by email:** this needs an email service. For now, a user who forgets their password needs you to delete their account (the `users` collection in Atlas) so they can sign up again.
+- **Free-tier limits:** Atlas's free cluster holds 512 MB, enough for a lot of people logging daily. Render's free server is shared by everyone using the app, and still sleeps when idle.
 
 ## Single-file version
 `standalone/index.html` is the no-server version: one HTML file that keeps data in the browser and backs up to JSON.

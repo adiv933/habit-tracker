@@ -23,7 +23,7 @@ function celebrate(a,b,D,extra=[]){
 /* ================= sheet frame ================= */
 function openSheet(){const sh=S.sheet,w=$('#shw');if(!sh){w.classList.remove('open');w.setAttribute('aria-hidden','true');return}
   const body=$('#sh .body'),keep=body&&w.classList.contains('open')?body.scrollTop:0;
-  const r=sh.k==='log'?logSheet(sh):sh.k==='edit'?editSheet(sh):sh.k==='new'?newSheet():sh.k==='restore'?restoreSheet(sh):sh.k==='copy'?copySheet(sh):null;
+  const r=sh.k==='log'?logSheet(sh):sh.k==='edit'?editSheet(sh):sh.k==='new'?newSheet():sh.k==='restore'?restoreSheet(sh):sh.k==='copy'?copySheet(sh):sh.k==='pw'?pwSheet(sh):sh.k==='delacct'?delAcctSheet(sh):null;
   if(!r){if(!S.okH){w.classList.remove('open');return}S.sheet=null;return openSheet()}
   $('#sh').innerHTML=`<div class="grab"></div><div class="top">${r.icon||''}<div style="flex:1;min-width:0"><h2>${r.title}</h2>${r.sub?`<div class="sub">${r.sub}</div>`:''}</div><button class="ib" data-act="closeSheet" aria-label="Close">${ICON.x}</button></div><div class="body">${r.body}</div>${r.foot?`<div class="foot">${r.foot}</div>`:''}`;
   w.classList.add('open');w.setAttribute('aria-hidden','false');$('#sh .body').scrollTop=keep;
