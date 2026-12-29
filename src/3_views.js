@@ -1,5 +1,5 @@
 /* ================= small renderers ================= */
-const badge=(h,cls='')=>`<span class="bdg ${cls}" style="--c:${okColor(h.color)}">${esc(cut3(h.label)||cut3(h.name)[0]||'·')}</span>`;
+const badge=(h,cls='')=>`<span class="bdg ${cls}${ICONS[h.icon]?' ic':''}" style="--c:${okColor(h.color)}">${ICONS[h.icon]?iconSvg(h.icon):esc(autoLabel(h.name))}</span>`;
 function ring(p,c,size=44,sw=5,inner=''){const r=(size-sw)/2,C=2*Math.PI*r,o=C*(1-clamp(p||0,0,1));
   return`<svg class="rg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle class="rt" cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke-width="${sw}"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${o}" transform="rotate(-90 ${size/2} ${size/2})"/>${inner}</svg>`}
 function checkRing(p,c,done,size=44){const s=size/2;const inner=done?`<circle cx="${s}" cy="${s}" r="${s-1}" fill="${c}"/><path d="M${s-7} ${s+.5}l4.5 4.5 9-9.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`:'';return ring(done?1:p,c,size,5,inner)}

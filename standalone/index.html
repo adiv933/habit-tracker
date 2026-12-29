@@ -198,6 +198,11 @@ textarea.inp{min-height:76px;resize:vertical}
 .hc.dn{background:color-mix(in srgb,var(--card) 70%,var(--bg))}
 .bdg{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:#fff;font:800 15px/1 Sora,"Noto Sans Kannada",system-ui,sans-serif;background:var(--c);overflow:hidden;white-space:nowrap;letter-spacing:-.02em}
 .bdg.s{width:34px;height:34px;border-radius:11px;font-size:12.5px}
+.bdg svg{width:60%;height:60%}
+.icg{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px}
+.icg button{aspect-ratio:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--soft);display:grid;place-items:center;color:var(--ink);font:800 14px Sora,system-ui,sans-serif}
+.icg button svg{width:24px;height:24px}
+.icg button.on{background:var(--c);border-color:var(--c);color:#fff;box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--c)}
 .hn{font-weight:700;font-size:16px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hm{font-size:13px;color:var(--mut);line-height:1.35;margin-top:2px}
 .hl{font-size:13px;line-height:1.35;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -357,6 +362,61 @@ const FT={check:'Tick box',number:'Number',dur:'Time spent',choice:'Pick one',mu
 const MEAS=['number','dur','sets'];
 const LIFTS=['Back squat','Front squat','Deadlift','Romanian deadlift','Bench press','Incline bench press','Overhead press','Barbell row','Pull-up','Chin-up','Lat pulldown','Seated cable row','Dumbbell bench press','Dumbbell row','Dumbbell shoulder press','Lunge','Bulgarian split squat','Leg press','Leg curl','Leg extension','Hip thrust','Calf raise','Bicep curl','Hammer curl','Tricep pushdown','Skull crusher','Dip','Lateral raise','Face pull','Push-up','Plank'];
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ================= habit icons (24×24 line drawings, drawn in the badge colour's white) ================= */
+const ICONS={
+ run:['Running','<circle cx="15" cy="4.5" r="1.8"/><path d="M5 20l4-5 3 2.5 1.5 4.5"/><path d="M9 15l2.2-6 4 2 2.3 3.5"/><path d="M11.2 9L8 10.2 6 13"/>'],
+ walk:['Walking','<circle cx="13" cy="4.5" r="1.8"/><path d="M9.5 21l2.5-6.5 3 3V21"/><path d="M12 14.5l-.8-5 3.8 2 2 3"/><path d="M11.2 9.5L8 11.5l-1 3"/>'],
+ bike:['Cycling','<circle cx="6" cy="16.5" r="3.5"/><circle cx="18" cy="16.5" r="3.5"/><path d="M6 16.5l4-8h5l3 8M10 8.5l3 8M13.5 5.5h3"/>'],
+ swim:['Swimming','<circle cx="16" cy="6" r="1.8"/><path d="M6.5 12l5-4 4 3.2M3 17c2 1.3 4 1.3 6 0s4-1.3 6 0 4 1.3 6 0"/>'],
+ hike:['Hiking','<path d="M3 20l6-10 4 6 3-4 5 8z"/>'],
+ dumbbell:['Strength','<path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12"/>'],
+ yoga:['Yoga / meditation','<path d="M12 20c-4 0-8-2-9-6 3 0 6 1 9 4 3-3 6-4 9-4-1 4-5 6-9 6z"/><path d="M12 17.5c-2-3-2-7 0-11 2 4 2 8 0 11z"/>'],
+ heart:['Health','<path d="M12 20s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z"/>'],
+ water:['Water','<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>'],
+ apple:['Eat well','<path d="M12 7.5c-2-1.5-6-1-7 3s1 9.5 4 9.5c1.2 0 1.8-.6 3-.6s1.8.6 3 .6c3 0 5-5.5 4-9.5s-5-4.5-7-3z"/><path d="M12 7.5c0-2 1-3.5 3-4.5"/>'],
+ leaf:['Greens / vegan','<path d="M5 19C5 11 10 5 20 5c0 10-6 15-14 15"/><path d="M5 19l7-7"/>'],
+ pill:['Medicine / vitamins','<path d="M10.5 20.5l10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7z"/><path d="M8.5 8.5l7 7"/>'],
+ sleep:['Sleep','<path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5 7.5 7.5 0 1 0 19.5 14.5z"/><path d="M15 3h3.5L15 6.5h3.5"/>'],
+ tooth:['Teeth / floss','<path d="M7 3C5 3 4 5 4 7c0 3 1.5 4 2 7s1 7 2.5 7S10 16 12 16s2 5 3.5 5 2-4 2.5-7 2-4 2-7c0-2-1-4-3-4-2.5 0-3 1.5-5 1.5S9.5 3 7 3z"/>'],
+ sun:['Morning','<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'],
+ book:['Reading','<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 5.5v15A2.5 2.5 0 0 0 6.5 23"/><path d="M20 18v3H6.5"/>'],
+ bulb:['Learning / ideas','<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"/>'],
+ cap:['Study','<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c2 2 10 2 12 0v-5M22 9v6"/>'],
+ lang:['Language','<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>'],
+ pen:['Journal / writing','<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>'],
+ code:['Coding','<path d="M8 8l-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>'],
+ music:['Music practice','<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'],
+ headphones:['Listening / podcasts','<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><path d="M4 15h3v5H5a1 1 0 0 1-1-1zM20 15h-3v5h2a1 1 0 0 0 1-1z"/>'],
+ palette:['Art / drawing','<path d="M12 3a9 9 0 0 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><path d="M7.5 11h.01M10 7.5h.01M15 7.5h.01"/>'],
+ camera:['Photography','<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'],
+ target:['Focus / goal','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'],
+ clock:['Time block','<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
+ check:['Done / to-do','<path d="M5 12.5l4.5 4.5L19 7.5"/>'],
+ calendar:['Routine','<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/><path d="M9 15l2 2 4-4"/>'],
+ star:['Something special','<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'],
+ flame:['Streak / energy','<path d="M12 3c1 4 5 5.5 5 11a5 5 0 0 1-10 0c0-2.6 1.4-4.3 2.6-5.4.3 2 1.2 3 2.4 3.4C11 8 11 5 12 3z"/>'],
+ smile:['Mood','<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4 4 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/>'],
+ coffee:['Coffee / tea','<path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10h2a2.5 2.5 0 0 1 0 5h-2M8 3v3M12 3v3"/>'],
+ home:['Home / chores','<path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/>'],
+ sparkle:['Clean / tidy','<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8zM18.5 15l.8 1.7 1.7.8-1.7.8-.8 1.7-.8-1.7-1.7-.8 1.7-.8z"/>'],
+ sprout:['Growth / plants','<path d="M12 21v-8M12 13c0-4-3-6-7-6 0 4 3 6 7 6zM12 11c0-3.5 2.5-6 7-6 0 4-3 6-7 6z"/>'],
+ paw:['Pet','<path d="M12 13c-3 0-5 3-5 5 0 1.5 1 2 2 2 1.2 0 1.8-.6 3-.6s1.8.6 3 .6c1 0 2-.5 2-2 0-2-2-5-5-5z"/><circle cx="6" cy="10" r="1.6"/><circle cx="9.5" cy="5.8" r="1.6"/><circle cx="14.5" cy="5.8" r="1.6"/><circle cx="18" cy="10" r="1.6"/>'],
+ people:['Friends / family','<circle cx="9" cy="7.5" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M16 4a3.5 3.5 0 0 1 0 7M18 14c2 .6 3 3 3 6"/>'],
+ wallet:['Money / saving','<path d="M4 7h15a1 1 0 0 1 1 1v11H5a1 1 0 0 1-1-1z"/><path d="M4 7l12-3v3M16 13h.01"/>'],
+ scale:['Weight','<path d="M4 5h16v15H4z"/><path d="M9 10a3 3 0 0 1 6 0M12 10l1.5-1.5"/>'],
+ phoneOff:['Screen time','<path d="M8 3h8a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM11 18h2"/><path d="M3 3l18 18"/>'],
+ tv:['TV / streaming','<path d="M3 6h18v12H3zM8 21h8M9 3l3 3 3-3"/>'],
+ game:['Gaming','<path d="M6 9h12a4 4 0 0 1 0 8c-1.5 0-2.3-1-3-2H9c-.7 1-1.5 2-3 2a4 4 0 0 1 0-8z"/><path d="M8 11v3M6.5 12.5h3M15.5 12h.01M17.5 14h.01"/>'],
+ noSmoke:['No smoking','<path d="M3 14h11v3H3zM17 14v3M20 14v3M17 10.5c0-2 3-2 3-4.5"/><path d="M3 3l18 18"/>'],
+ wine:['Alcohol','<path d="M8 3h8l-1 7a3 3 0 0 1-6 0z"/><path d="M12 13v7M8 21h8"/>'],
+ candy:['Sugar / sweets','<circle cx="12" cy="12" r="4"/><path d="M8 12l-4-3v6zM16 12l4-3v6z"/>'],
+ ban:['Quit / avoid','<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>'],
+};
+const iconSvg=(id,sw=2.1)=>ICONS[id]?`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[id][1]}</svg>`:'';
+/** letters for a badge when no icon is picked: initials of two words, else the first letter (any script) */
+function autoLabel(name){const w=String(name||'').trim().split(/\s+/).filter(Boolean);if(!w.length)return'·';const g=s=>graphemes(s)[0]||'';
+  if(w.length>1&&/^[\p{L}\p{N}]/u.test(w[1]))return(g(w[0])+g(w[1])).toUpperCase();return g(w[0]).toUpperCase()}
 
 /* ================= state ================= */
 const S={habits:{},logs:{},tab:'today',date:today(),okH:false,okL:false,cached:false,local:false,sheet:null,hmF:'all',hmY:null,rev:0};
@@ -616,7 +676,7 @@ const ready=()=>true;
 let uiT=0;
 function saveUI(){clearTimeout(uiT);uiT=setTimeout(()=>{try{localStorage.setItem(UK,JSON.stringify({tab:S.tab,date:S.date,sheet:S.sheet,hmF:S.hmF,hmY:S.hmY,t:Date.now()}))}catch(e){}},250)}
 /* ================= small renderers ================= */
-const badge=(h,cls='')=>`<span class="bdg ${cls}" style="--c:${okColor(h.color)}">${esc(cut3(h.label)||cut3(h.name)[0]||'·')}</span>`;
+const badge=(h,cls='')=>`<span class="bdg ${cls}${ICONS[h.icon]?' ic':''}" style="--c:${okColor(h.color)}">${ICONS[h.icon]?iconSvg(h.icon):esc(autoLabel(h.name))}</span>`;
 function ring(p,c,size=44,sw=5,inner=''){const r=(size-sw)/2,C=2*Math.PI*r,o=C*(1-clamp(p||0,0,1));
   return`<svg class="rg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle class="rt" cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke-width="${sw}"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${o}" transform="rotate(-90 ${size/2} ${size/2})"/>${inner}</svg>`}
 function checkRing(p,c,done,size=44){const s=size/2;const inner=done?`<circle cx="${s}" cy="${s}" r="${s-1}" fill="${c}"/><path d="M${s-7} ${s+.5}l4.5 4.5 9-9.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`:'';return ring(done?1:p,c,size,5,inner)}
@@ -978,15 +1038,15 @@ async function delLog(){const sh=S.sheet,h=S.habits[sh.h];const id=sh.d+'_'+sh.h
 
 /* ================= habit editor ================= */
 const TPL=[
- ['Yes / no','Did it or didn’t — a single tap.','<path d="M5 12.5l4.5 4.5L19 7.5"/>',{target:{t:'daily'},fields:[{id:'note',type:'text',label:'Note'}]}],
- ['Count an amount','Water, pages, words, steps — any number.','<path d="M5 9h14M5 15h14M10 4L8 20M16 4l-2 16"/>',{target:{t:'daily'},fields:[{id:'amt',type:'number',label:'Amount',unit:'',quick:[]},{id:'note',type:'text',label:'Note'}]}],
- ['Time practising','Minutes spent on a skill or routine.','<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',{target:{t:'daily'},fields:[{id:'time',type:'dur',label:'Time spent'},{id:'how',type:'rating',label:'How it went'},{id:'note',type:'text',label:'Note'}]}],
- ['Work through items','Books, songs, courses — finish them one by one.','<path d="M4 5a2 2 0 012-2h12v16H6a2 2 0 00-2 2zM4 5v16M8 7h6"/>',{target:{t:'daily'},fields:[{id:'item',type:'item',label:'Item'},{id:'amt',type:'number',label:'Progress',unit:''},{id:'note',type:'text',label:'Note'}]}],
- ['Distance & pace','Walks, runs, rides, swims.','<path d="M4 18c3-6 6-9 9-9s5 3 7 9"/><circle cx="13" cy="5" r="2"/>',{target:{t:'weekly',n:3},fields:[{id:'dist',type:'number',label:'Distance',unit:'km',step:.01},{id:'time',type:'dur',label:'Time'},{id:'effort',type:'rating',label:'Effort'},{id:'note',type:'text',label:'Note'}]}],
- ['Sets & reps','Strength sessions: exercises, sets, reps, kg.','<path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/>',{target:{t:'weekly',n:3},fields:[{id:'type',type:'choice',label:'Session type',options:['Session A','Session B']},{id:'ex',type:'sets',label:'Exercises'},{id:'time',type:'dur',label:'Duration'},{id:'note',type:'text',label:'Note'}]}],
- ['Keep it under','A daily limit: screen time, spending, caffeine.','<path d="M4 20h16M7 16V9M12 16V4M17 16v-5"/>',{target:{t:'daily'},goal:{f:'amt',op:'<=',v:null},fields:[{id:'amt',type:'number',label:'Amount',unit:'min'},{id:'note',type:'text',label:'Note'}]}],
- ['Quit something','Every day counts as clean until you log a slip.','<circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/>',{kind:'quit',target:{t:'daily'},fields:[{id:'trig',type:'choice',label:'What triggered it',options:['Stress','Boredom','Social','Tired','Other']},{id:'note',type:'text',label:'What happened'}]}],
- ['Daily check-in','Mood, energy, sleep quality — a 1–5 rating.','<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4 4 0 007 0M9 9.5h.01M15 9.5h.01"/>',{target:{t:'daily'},fields:[{id:'rate',type:'rating',label:'Rating'},{id:'note',type:'text',label:'Note'}]}]];
+ ['Yes / no','Did it or didn’t — a single tap.','<path d="M5 12.5l4.5 4.5L19 7.5"/>',{icon:'check',target:{t:'daily'},fields:[{id:'note',type:'text',label:'Note'}]}],
+ ['Count an amount','Water, pages, words, steps — any number.','<path d="M5 9h14M5 15h14M10 4L8 20M16 4l-2 16"/>',{icon:'water',target:{t:'daily'},fields:[{id:'amt',type:'number',label:'Amount',unit:'',quick:[]},{id:'note',type:'text',label:'Note'}]}],
+ ['Time practising','Minutes spent on a skill or routine.','<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',{icon:'clock',target:{t:'daily'},fields:[{id:'time',type:'dur',label:'Time spent'},{id:'how',type:'rating',label:'How it went'},{id:'note',type:'text',label:'Note'}]}],
+ ['Work through items','Books, songs, courses — finish them one by one.','<path d="M4 5a2 2 0 012-2h12v16H6a2 2 0 00-2 2zM4 5v16M8 7h6"/>',{icon:'book',target:{t:'daily'},fields:[{id:'item',type:'item',label:'Item'},{id:'amt',type:'number',label:'Progress',unit:''},{id:'note',type:'text',label:'Note'}]}],
+ ['Distance & pace','Walks, runs, rides, swims.','<path d="M4 18c3-6 6-9 9-9s5 3 7 9"/><circle cx="13" cy="5" r="2"/>',{icon:'run',target:{t:'weekly',n:3},fields:[{id:'dist',type:'number',label:'Distance',unit:'km',step:.01},{id:'time',type:'dur',label:'Time'},{id:'effort',type:'rating',label:'Effort'},{id:'note',type:'text',label:'Note'}]}],
+ ['Sets & reps','Strength sessions: exercises, sets, reps, kg.','<path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/>',{icon:'dumbbell',target:{t:'weekly',n:3},fields:[{id:'type',type:'choice',label:'Session type',options:['Session A','Session B']},{id:'ex',type:'sets',label:'Exercises'},{id:'time',type:'dur',label:'Duration'},{id:'note',type:'text',label:'Note'}]}],
+ ['Keep it under','A daily limit: screen time, spending, caffeine.','<path d="M4 20h16M7 16V9M12 16V4M17 16v-5"/>',{icon:'phoneOff',target:{t:'daily'},goal:{f:'amt',op:'<=',v:null},fields:[{id:'amt',type:'number',label:'Amount',unit:'min'},{id:'note',type:'text',label:'Note'}]}],
+ ['Quit something','Every day counts as clean until you log a slip.','<circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/>',{icon:'ban',kind:'quit',target:{t:'daily'},fields:[{id:'trig',type:'choice',label:'What triggered it',options:['Stress','Boredom','Social','Tired','Other']},{id:'note',type:'text',label:'What happened'}]}],
+ ['Daily check-in','Mood, energy, sleep quality — a 1–5 rating.','<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4 4 0 007 0M9 9.5h.01M15 9.5h.01"/>',{icon:'smile',target:{t:'daily'},fields:[{id:'rate',type:'rating',label:'Rating'},{id:'note',type:'text',label:'Note'}]}]];
 function newSheet(){return{title:'New habit',sub:'Pick a starting shape — you can change everything after.',body:`<div class="tpl">${TPL.map((t,i)=>`<button data-act="tpl" data-i="${i}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${t[2]}</svg><b>${esc(t[0])}</b><span>${esc(t[1])}</span></button>`).join('')}</div>`}}
 function openEditor(id,draft,focus){const h=id?S.habits[id]:null;const d=clone(draft||h);if(!d)return;d.fields=fieldsOf(d);d.goals=goalsOf(d);d.target=d.target||{t:'daily'};d.kind=d.kind||'build';
   S.sheet={k:'edit',id:id||null,d,base:id?JSON.stringify(h):null,focus:focus==='goals'?'e-goals':null,err:'',confirmDel:false};openSheet()}
@@ -1014,7 +1074,8 @@ function editSheet(sh){const d=sh.d,isNew=!sh.id,t=d.target,q=d.kind==='quit';co
   const g=d.goal;const gf=g&&d.fields.find(f=>f.id===g.f);
   const body=`${sh.err?`<div class="errbox">${esc(sh.err)}</div>`:''}${sh.conflict?`<div class="warnbox">This habit was changed on another device after you opened it. <b>Save anyway</b> replaces that change; close to keep it.</div>`:''}
   <div class="hsec">Basics</div>
-  <div class="g3"><label class="fld"><span class="lbl">Name</span><input class="inp" ${bindIn('name',d.name)} maxlength="40" placeholder="e.g. Read"></label><label class="fld"><span class="lbl">Badge text</span><input class="inp" ${bindIn('label',d.label)} placeholder="1–3 chars" maxlength="12"></label></div>
+  <label class="fld" style="display:block"><span class="lbl">Name</span><input class="inp" ${bindIn('name',d.name)} maxlength="40" placeholder="e.g. Read"></label>
+  <div class="fld"><div class="lbl">Icon <span class="mut" id="e-icname">${esc(ICONS[d.icon]?ICONS[d.icon][0]:'None — shows letters from the name')}</span></div><div class="icg" style="--c:${okColor(d.color)}"><button class="${ICONS[d.icon]?'':'on'}" data-act="eIcon" data-v="" aria-label="No icon, use letters" id="e-iclet">${esc(autoLabel(d.name))}</button>${Object.entries(ICONS).map(([k,v])=>`<button class="${d.icon===k?'on':''}" data-act="eIcon" data-v="${k}" aria-label="${esc(v[0])}" title="${esc(v[0])}">${iconSvg(k)}</button>`).join('')}</div></div>
   <div class="fld"><div class="lbl">Colour</div><div class="sw8">${COLORS.map(c=>`<button class="${okColor(d.color)===c?'on':''}" style="--c:${c}" data-act="eColor" data-c="${c}" aria-label="Colour ${c}"></button>`).join('')}</div></div>
   <div class="fld"><div class="lbl">Kind</div><div class="seg"><button class="${!q?'on':''}" data-act="eKind" data-v="build">Build — do more</button><button class="${q?'on':''}" data-act="eKind" data-v="quit">Quit — log slips</button></div>${q?'<p class="mini">Every day counts as clean automatically. You only log slips.</p>':''}</div>
   ${q?'':`<div class="fld"><div class="lbl">Schedule</div><div class="seg"><button class="${t.t==='daily'?'on':''}" data-act="eSched" data-v="daily">Daily</button><button class="${t.t==='days'?'on':''}" data-act="eSched" data-v="days">Some days</button><button class="${t.t==='weekly'?'on':''}" data-act="eSched" data-v="weekly">N a week</button><button class="${t.t==='any'?'on':''}" data-act="eSched" data-v="any">Anytime</button></div>
@@ -1040,7 +1101,7 @@ function editSheet(sh){const d=sh.d,isNew=!sh.id,t=d.target,q=d.kind==='quit';co
 const safeId=(s,taken)=>{let b=String(s||'').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'').slice(0,20);if(!/^[a-z]/.test(b))b='f'+b;b=b||'f';let x=b,i=2;while(taken.has(x))x=b+'_'+i++;return x};
 function normHabit(d,isNew){
   const name=String(d.name||'').trim().slice(0,40);if(!name)throw'Give the habit a name.';
-  const h={...d,name};h.label=cut3(d.label)||graphemes(name)[0].toUpperCase();h.color=okColor(d.color);h.kind=d.kind==='quit'?'quit':'build';
+  const h={...d,name};if(ICONS[d.icon])h.icon=d.icon;else delete h.icon;h.label=autoLabel(name);h.color=okColor(d.color);h.kind=d.kind==='quit'?'quit':'build';
   const t=d.target||{t:'daily'};h.target=t.t==='days'?{t:'days',days:[...new Set((t.days||[]).filter(x=>Number.isInteger(x)&&x>=0&&x<=6))].sort()}:t.t==='weekly'?{t:'weekly',n:clamp(parseInt(t.n)||1,1,7)}:t.t==='any'?{t:'any'}:{t:'daily'};
   if(h.target.t==='days'&&!h.target.days.length)throw'Pick at least one day for the schedule.';
   if(h.kind==='quit')h.target={t:'daily'};
@@ -1117,6 +1178,7 @@ const A={
   delLog:()=>delLog(),
   // editor
   eColor:el=>{S.sheet.d.color=el.dataset.c;openSheet()},
+  eIcon:el=>{const d=S.sheet.d;if(el.dataset.v)d.icon=el.dataset.v;else delete d.icon;openSheet()},
   eKind:el=>{S.sheet.d.kind=el.dataset.v;openSheet()},
   eSched:el=>{const d=S.sheet.d,v=el.dataset.v;d.target=v==='days'?{t:'days',days:d.target.days||[0,1,2,3,4]}:v==='weekly'?{t:'weekly',n:d.target.n||3}:v==='any'?{t:'any'}:{t:'daily'};openSheet()},
   eDay:el=>{const t=S.sheet.d.target,i=+el.dataset.i;t.days=(t.days||[]).includes(i)?t.days.filter(x=>x!==i):[...(t.days||[]),i].sort();openSheet()},
@@ -1157,7 +1219,7 @@ function onField(e){const el=e.target,sh=S.sheet;if(!sh)return;
     if(el.dataset.b.endsWith('.type')){const i=+el.dataset.b.split('.')[1],f=sh.d.fields[i];if(f._t==null)f._t=S.habits[sh.id]?.fields?.find(x=>x.id===f.id)?.type||'';if((f.type==='choice'||f.type==='multi')&&!f.options)f.options=[]}
     if(el.dataset.b==='goal.f'){if(!el.value)delete sh.d.goal;else sh.d.goal={op:'>=',...(sh.d.goal||{}),f:el.value}}
     if(/^goals\.\d+\.m$/.test(el.dataset.b)){const g=sh.d.goals[+el.dataset.b.split('.')[1]];const fs=sh.d.fields.filter(f=>g.m==='items'?f.type==='item':MEAS.includes(f.type));if(['sum','max','items'].includes(g.m)){if(!fs.some(f=>f.id===g.f))g.f=fs[0]?.id}else delete g.f}
-    if(el.dataset.b==='name'||el.dataset.b==='label'){const b=$('#sh .top .bdg');if(b)b.textContent=cut3(sh.d.label)||graphemes(sh.d.name||'')[0]||'·'}
+    if(el.dataset.b==='name'){const L=autoLabel(sh.d.name),b=$('#sh .top .bdg');if(b&&!ICONS[sh.d.icon])b.textContent=L;const x=$('#e-iclet');if(x)x.textContent=L}
     if(el.dataset.re&&e.type==='change')openSheet();return}
   if(sh.k==='restore'&&el.dataset.r){sh[el.dataset.r]=el.value;sh.preview=null;return}
   if(sh.k!=='log'||!el.dataset.f)return;

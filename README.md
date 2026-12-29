@@ -2,6 +2,7 @@
 
 A private, phone-first habit and skill tracker. It runs as a small Node/Express server with MongoDB Atlas storage and installs on your phone like an app.
 
+- **Icons.** Pick one of 48 icons for each habit, or none: the badge then shows letters from the habit's name.
 - **Accounts for anyone.** People sign up with email and password, and each account's habits are completely separate: every record is stored with its owner's id and every query is filtered by it. Passwords are hashed with scrypt, and a session lasts 180 days per device.
 - **You control sign-ups.** `SIGNUPS=open` lets anyone sign up, `invite` requires `INVITE_CODE`, and `closed` allows existing accounts only.
 - **Account controls (Me tab).** Change password (signs out your other devices), sign out everywhere, and delete account (removes all of that person's data).

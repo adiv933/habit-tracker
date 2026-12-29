@@ -51,6 +51,7 @@ const A={
   delLog:()=>delLog(),
   // editor
   eColor:el=>{S.sheet.d.color=el.dataset.c;openSheet()},
+  eIcon:el=>{const d=S.sheet.d;if(el.dataset.v)d.icon=el.dataset.v;else delete d.icon;openSheet()},
   eKind:el=>{S.sheet.d.kind=el.dataset.v;openSheet()},
   eSched:el=>{const d=S.sheet.d,v=el.dataset.v;d.target=v==='days'?{t:'days',days:d.target.days||[0,1,2,3,4]}:v==='weekly'?{t:'weekly',n:d.target.n||3}:v==='any'?{t:'any'}:{t:'daily'};openSheet()},
   eDay:el=>{const t=S.sheet.d.target,i=+el.dataset.i;t.days=(t.days||[]).includes(i)?t.days.filter(x=>x!==i):[...(t.days||[]),i].sort();openSheet()},
@@ -99,7 +100,7 @@ function onField(e){const el=e.target,sh=S.sheet;if(!sh)return;
     if(el.dataset.b.endsWith('.type')){const i=+el.dataset.b.split('.')[1],f=sh.d.fields[i];if(f._t==null)f._t=S.habits[sh.id]?.fields?.find(x=>x.id===f.id)?.type||'';if((f.type==='choice'||f.type==='multi')&&!f.options)f.options=[]}
     if(el.dataset.b==='goal.f'){if(!el.value)delete sh.d.goal;else sh.d.goal={op:'>=',...(sh.d.goal||{}),f:el.value}}
     if(/^goals\.\d+\.m$/.test(el.dataset.b)){const g=sh.d.goals[+el.dataset.b.split('.')[1]];const fs=sh.d.fields.filter(f=>g.m==='items'?f.type==='item':MEAS.includes(f.type));if(['sum','max','items'].includes(g.m)){if(!fs.some(f=>f.id===g.f))g.f=fs[0]?.id}else delete g.f}
-    if(el.dataset.b==='name'||el.dataset.b==='label'){const b=$('#sh .top .bdg');if(b)b.textContent=cut3(sh.d.label)||graphemes(sh.d.name||'')[0]||'·'}
+    if(el.dataset.b==='name'){const L=autoLabel(sh.d.name),b=$('#sh .top .bdg');if(b&&!ICONS[sh.d.icon])b.textContent=L;const x=$('#e-iclet');if(x)x.textContent=L}
     if(el.dataset.re&&e.type==='change')openSheet();return}
   if(sh.k==='restore'&&el.dataset.r){sh[el.dataset.r]=el.value;sh.preview=null;return}
   if(sh.k!=='log'||!el.dataset.f)return;
