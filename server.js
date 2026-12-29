@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const { promisify } = require('util');
 const express = require('express');
 const { MongoClient } = require('mongodb');
+const reminders = require('./reminders');
 
 const scrypt = promisify(crypto.scrypt);
 
@@ -95,7 +96,7 @@ async function main() {
   await users.createIndex({ email: 1 }, { unique: true });
   // Data documents: { _id: "<uid>:<id>", uid, id, data, v, updatedAt, deleted }
   for (const c of COLLECTIONS) await col(c).createIndex({ uid: 1, updatedAt: 1 });
-  console.log(`Connected to MongoDB database "${DB_NAME}" (signups: ${SIGNUPS})`);
+  console.log(`Connected to MongoDB database "${DB_NAME}" (signups: ${SIGNUPS}, reminders: ${reminders.enabled ? 'on' : 'off — set VAPID keys'})`);
 
   const app = express();
   app.set('trust proxy', 1);
@@ -123,7 +124,7 @@ async function main() {
   });
 
   app.get('/healthz', (req, res) => res.json({ ok: true }));
-  app.get('/api/config', (req, res) => res.json({ signups: SIGNUPS }));
+  app.get('/api/config', (req, res) => res.json({ signups: SIGNUPS, push: reminders.enabled ? reminders.VAPID_PUBLIC_KEY : null }));
 
   app.post('/api/signup', async (req, res, next) => {
     try {
@@ -164,7 +165,7 @@ async function main() {
   app.post('/api/logout', (req, res) => { setSession(res, '', 0); res.json({ ok: true }); });
 
   // Everything else under /api needs a valid session for a user that still exists.
-  app.use('/api', async (req, res, next) => {
+  async function requireUser(req, res, next) {
     try {
       const t = readToken(readCookie(req, COOKIE));
       const user = t && await users.findOne({ _id: t.uid });
@@ -172,7 +173,9 @@ async function main() {
       req.user = user;
       next();
     } catch (e) { next(e); }
-  });
+  }
+  reminders.mount(app, { users, col, requireUser }); // its cron route uses a shared secret instead of a session
+  app.use('/api', requireUser);
 
   app.get('/api/me', (req, res) => res.json({ user: publicUser(req.user) }));
 

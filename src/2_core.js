@@ -40,6 +40,7 @@ let TODAY=today();
 const T=h=>h.target||{t:'daily'};
 const isQuit=h=>h.kind==='quit';
 const isWeekly=h=>!isQuit(h)&&T(h).t==='weekly';
+const isAny=h=>!isQuit(h)&&T(h).t==='any';
 const fieldsOf=h=>Array.isArray(h.fields)?h.fields:[];
 const goalsOf=h=>Array.isArray(h.goals)?h.goals:[];
 const fById=(h,id)=>fieldsOf(h).find(f=>f.id===id);
@@ -66,8 +67,8 @@ function startOf(h){const f=FIRST[h.id];const c=isDate(h.created)?h.created:TODA
 function endOf(h){if(!h.archived)return TODAY;const a=isDate(h.archivedAt)?h.archivedAt:TODAY;return a<TODAY?a:TODAY}
 const schedOn=(h,d)=>{const t=T(h);return t.t==='days'?(t.days||[]).includes(dow(d)):true};
 const logOf=(h,d)=>S.logs[d+'_'+h.id];
-function schedText(h){const t=T(h);if(isQuit(h))return'Quitting';if(t.t==='weekly')return`${t.n||1}× a week`;if(t.t==='days'){const d=(t.days||[]).slice().sort();if(d.length===7)return'Every day';if(d.length===5&&d.every(x=>x<5))return'Weekdays';if(d.length===2&&d[0]===5&&d[1]===6)return'Weekends';return d.map(x=>DOW[x]).join(' · ')||'No days picked'}return'Every day'}
-function freezesOf(h){if(isQuit(h))return 0;const n=h.freezes;return n==null?2:clamp(+n||0,0,10)}
+function schedText(h){const t=T(h);if(isQuit(h))return'Quitting';if(t.t==='weekly')return`${t.n||1}× a week`;if(t.t==='any')return'Anytime';if(t.t==='days'){const d=(t.days||[]).slice().sort();if(d.length===7)return'Every day';if(d.length===5&&d.every(x=>x<5))return'Weekdays';if(d.length===2&&d[0]===5&&d[1]===6)return'Weekends';return d.map(x=>DOW[x]).join(' · ')||'No days picked'}return'Every day'}
+function freezesOf(h){if(isQuit(h)||isAny(h))return 0;const n=h.freezes;return n==null?2:clamp(+n||0,0,10)}
 
 /** completion info for one habit on one day: v ∈ [0,1] or null (not applicable), skip, x (target value) */
 function dayInfo(h,d){
@@ -88,7 +89,7 @@ function weekInfo(h,d){
 }
 /** is the habit "due" on day d (for Today and for perfect days) */
 function dueOn(h,d){
-  if(isQuit(h))return false;
+  if(isQuit(h)||isAny(h))return false;
   if(d<startOf(h)||d>endOf(h))return false;
   if(T(h).t==='weekly'){const wi=weekInfo(h,d);return wi.eff>0&&wi.before<wi.eff}
   return schedOn(h,d);
@@ -103,6 +104,12 @@ function analyse(h){
   if(isQuit(h)){
     for(let d=st;d<=en;d=addD(d,1)){const i=dayInfo(h,d);if(i.v===1){run++;done++;if(run>best)best=run}else{run=0;slips++}str+=(i.v-str)*A_DAY}
     return{cur:run,best,str,done,slips,unit:'d',partial:0,skips:0};
+  }
+  if(isAny(h)){/* casual habit: streak = days in a row with an entry; strength = share of recent weeks with at least one */
+    const tw=wkStart(TODAY);
+    for(let d=st;d<=en;d=addD(d,1)){const i=dayInfo(h,d);if(i.v>=1){done++;run++;if(run>best)best=run}else if(d!==TODAY)run=0}
+    for(let w=wkStart(st);w<=en;w=addD(w,7)){let c=0;for(let k=0;k<7;k++){const x=addD(w,k);if(x>=st&&x<=en&&dayInfo(h,x).v>=1)c++}if(w===tw&&!c)continue;str+=((c?1:0)-str)*A_WEEK}
+    return{cur:run,best,str,done,partial:0,skips:0,unit:'d'};
   }
   if(T(h).t==='weekly'){
     const tw=wkStart(TODAY);

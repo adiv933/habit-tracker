@@ -1,7 +1,30 @@
 /* ================= toasts + confetti ================= */
-function toast(html,opt={}){const el=document.createElement('div');el.className='toast'+(opt.big?' big':'');el.innerHTML=`<span>${html}</span>`;
-  if(opt.action){const b=document.createElement('button');b.className='ta';b.textContent=opt.action;b.onclick=()=>{opt.onAction();el.remove()};el.appendChild(b)}
-  $('#toasts').appendChild(el);while($('#toasts').children.length>3)$('#toasts').firstChild.remove();setTimeout(()=>el.remove(),opt.ms||(opt.action?6500:3800))}
+/* One toast at a time. A new message replaces the current one; celebrations queue up and play in turn.
+   Tap a toast to dismiss it. Toasts with an action (Undo) stay longer and show a countdown bar. */
+const TICON={ok:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',err:'<path d="M12 7v6M12 17h.01"/>',info:'<path d="M12 11v6M12 7h.01"/>',undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>',party:'<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'};
+const TQ=[];let tCur=null;
+function toast(html,opt={}){
+  const kind=opt.kind||(opt.action?'undo':/couldn’t|didn’t|can’t|skipped|failed/i.test(html)?'err':/^wait|offline/i.test(html)?'info':'ok');
+  const item={html,opt:{...opt,kind}};
+  if(opt.queue){TQ.push(item);if(!tCur)nextToast();else if(!tCur.keep)tCur.shorten(1400);return}
+  showToast(item);/* queued celebrations still play after it */
+}
+function nextToast(){const it=TQ.shift();if(it)showToast(it);else tCur=null}
+function showToast({html,opt}){
+  const box=$('#toasts');if(tCur)tCur.gone();box.textContent='';
+  const ms=opt.ms||(opt.action?6000:opt.kind==='party'?2200:opt.kind==='err'?4500:2600);
+  const el=document.createElement('div');el.className='toast '+opt.kind;el.setAttribute('role',opt.kind==='err'?'alert':'status');
+  el.innerHTML=`<span class="tic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${TICON[opt.kind]||TICON.ok}</svg></span><span class="tx">${html}</span>${opt.action?'<span class="tp"></span>':''}`;
+  let timer=0,done=false;
+  const me={el,keep:!!opt.action,
+    gone(){if(done)return;done=true;clearTimeout(timer);el.remove()},
+    dismiss(){if(done)return;done=true;clearTimeout(timer);el.classList.add('out');setTimeout(()=>{el.remove();if(tCur===me){tCur=null;nextToast()}},170)},
+    shorten(n){clearTimeout(timer);timer=setTimeout(()=>me.dismiss(),n)}};
+  if(opt.action){const b=document.createElement('button');b.className='ta';b.type='button';b.textContent=opt.action;
+    b.addEventListener('click',e=>{e.stopPropagation();me.dismiss();opt.onAction()});el.appendChild(b);el.querySelector('.tp').style.animationDuration=ms+'ms'}
+  el.addEventListener('click',()=>me.dismiss());
+  box.appendChild(el);tCur=me;timer=setTimeout(()=>me.dismiss(),ms);
+}
 function confetti(){if(reduced())return;const c=$('#fx'),x=c.getContext('2d'),dpr=devicePixelRatio||1;c.width=innerWidth*dpr;c.height=innerHeight*dpr;x.scale(dpr,dpr);
   const cols=['#ff4d8d','#ffb703','#8b5cf6','#ffffff','#06b6d4','#ff7a45','#e83fd0'];const P=Array.from({length:140},()=>({x:innerWidth/2+(Math.random()-.5)*120,y:innerHeight*.35,vx:(Math.random()-.5)*11,vy:-Math.random()*12-4,r:Math.random()*Math.PI,vr:(Math.random()-.5)*.3,w:5+Math.random()*6,h:3+Math.random()*4,c:cols[Math.random()*cols.length|0]}));
   const t0=performance.now();const step=t=>{const k=(t-t0)/1800;x.clearRect(0,0,innerWidth,innerHeight);if(k>1)return;for(const p of P){p.vy+=.32;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.globalAlpha=1-k*k;x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore()}requestAnimationFrame(step)};requestAnimationFrame(step)}
@@ -17,7 +40,7 @@ function celebrate(a,b,D,extra=[]){
   if(b.all&&!a.all){msgs.push(D===TODAY?'<b>All done.</b> Great day.':`Everything done for ${esc(fmtD(D))}.`);party=true}
   for(const e of extra){msgs.push(e);party=true}
   if(party)confetti();
-  msgs.forEach((m,i)=>setTimeout(()=>toast(m,{big:true}),250+i*450));
+  msgs.forEach(m=>toast(m,{kind:'party',queue:true}));
 }
 
 /* ================= sheet frame ================= */
@@ -160,7 +183,8 @@ function editSheet(sh){const d=sh.d,isNew=!sh.id,t=d.target,q=d.kind==='quit';co
   <div class="g3"><label class="fld"><span class="lbl">Name</span><input class="inp" ${bindIn('name',d.name)} maxlength="40" placeholder="e.g. Read"></label><label class="fld"><span class="lbl">Badge text</span><input class="inp" ${bindIn('label',d.label)} placeholder="1–3 chars" maxlength="12"></label></div>
   <div class="fld"><div class="lbl">Colour</div><div class="sw8">${COLORS.map(c=>`<button class="${okColor(d.color)===c?'on':''}" style="--c:${c}" data-act="eColor" data-c="${c}" aria-label="Colour ${c}"></button>`).join('')}</div></div>
   <div class="fld"><div class="lbl">Kind</div><div class="seg"><button class="${!q?'on':''}" data-act="eKind" data-v="build">Build — do more</button><button class="${q?'on':''}" data-act="eKind" data-v="quit">Quit — log slips</button></div>${q?'<p class="mini">Every day counts as clean automatically. You only log slips.</p>':''}</div>
-  ${q?'':`<div class="fld"><div class="lbl">Schedule</div><div class="seg"><button class="${t.t==='daily'?'on':''}" data-act="eSched" data-v="daily">Every day</button><button class="${t.t==='days'?'on':''}" data-act="eSched" data-v="days">Some days</button><button class="${t.t==='weekly'?'on':''}" data-act="eSched" data-v="weekly">N a week</button></div>
+  ${q?'':`<div class="fld"><div class="lbl">Schedule</div><div class="seg"><button class="${t.t==='daily'?'on':''}" data-act="eSched" data-v="daily">Daily</button><button class="${t.t==='days'?'on':''}" data-act="eSched" data-v="days">Some days</button><button class="${t.t==='weekly'?'on':''}" data-act="eSched" data-v="weekly">N a week</button><button class="${t.t==='any'?'on':''}" data-act="eSched" data-v="any">Anytime</button></div>
+   ${t.t==='any'?'<p class="mini">No schedule and nothing “due” — log it as often or as rarely as you like. Every entry still counts for XP, totals and goals.</p>':''}
    ${t.t==='days'?`<div class="days" style="margin-top:8px">${DOW.map((x,i)=>`<button class="${(t.days||[]).includes(i)?'on':''}" data-act="eDay" data-i="${i}">${x}</button>`).join('')}</div>`:''}
    ${t.t==='weekly'?`<div style="display:flex;align-items:center;gap:12px;margin-top:8px"><div class="step"><button data-act="eN" data-n="-1" aria-label="Fewer">−</button><span>${t.n||1}</span><button data-act="eN" data-n="1" aria-label="More">+</button></div><span class="mut">times a week, any days</span></div>`:''}</div>`}
   <div class="hsec">Fields <span class="mut" style="font:500 13px Inter;margin-left:auto">what you fill in each time</span></div>
@@ -170,7 +194,7 @@ function editSheet(sh){const d=sh.d,isNew=!sh.id,t=d.target,q=d.kind==='quit';co
    ${meas.length?`<div class="fld"><select class="inp" data-b="goal.f" data-re="1" aria-label="Target field"><option value="">No daily target — any entry counts</option>${meas.map(f=>`<option value="${esc(f.id)}" ${g&&g.f===f.id?'selected':''}>${esc(f.label||FT[f.type])}</option>`).join('')}</select>
     ${gf?`<div class="seg" style="margin-top:8px"><button class="${g.op!=='<='?'on':''}" data-act="eOp" data-v=">=">At least</button><button class="${g.op==='<='?'on':''}" data-act="eOp" data-v="<=">At most (a limit)</button></div><div class="ug" style="margin-top:8px"><input class="inp" inputmode="decimal" placeholder="Value" ${bindIn('goal.v',g.v,'data-t="num"')}><span class="u">${esc(fUnit(gf))}</span></div><p class="mini">${g.op==='<='?'The day counts as done when you stay at or under this.':'The day counts as done when you reach this; less shows as partial progress.'}</p>`:''}</div>`:'<p class="mini">Add a Number, Time or Exercises field to set a daily target.</p>'}
    <div class="hsec">Options</div>
-   <div class="fld"><div class="lbl">Rest days per month <span class="mut">don’t break streaks</span></div><div class="step"><button data-act="eFz" data-n="-1" aria-label="Fewer">−</button><span>${freezesOf(d)}</span><button data-act="eFz" data-n="1" aria-label="More">+</button></div></div>
+   ${t.t==='any'?'':`<div class="fld"><div class="lbl">Rest days per month <span class="mut">don’t break streaks</span></div><div class="step"><button data-act="eFz" data-n="-1" aria-label="Fewer">−</button><span>${freezesOf(d)}</span><button data-act="eFz" data-n="1" aria-label="More">+</button></div></div>`}
    ${d.fields.some(f=>f.type==='number'||f.type==='dur')?`<button class="tg ${d.accumulate?'on':''}" data-act="eAcc"><span>Log several times a day<br><span class="mini" style="margin:0">Each entry adds to the day’s total (e.g. water)</span></span><span class="sw"></span></button>`:''}`}
   <div class="hsec" id="e-goals">Goals <span class="mut" style="font:500 13px Inter;margin-left:auto">tracked automatically</span></div>
   ${d.goals.map((x,i)=>goalEditor(d,x,i)).join('')||'<p class="mini" style="margin:0 0 10px">No goals yet. Add one: a total, a best single entry, days done, items finished, a streak, or a milestone you tick yourself.</p>'}
@@ -183,7 +207,7 @@ const safeId=(s,taken)=>{let b=String(s||'').toLowerCase().normalize('NFKD').rep
 function normHabit(d,isNew){
   const name=String(d.name||'').trim().slice(0,40);if(!name)throw'Give the habit a name.';
   const h={...d,name};h.label=cut3(d.label)||graphemes(name)[0].toUpperCase();h.color=okColor(d.color);h.kind=d.kind==='quit'?'quit':'build';
-  const t=d.target||{t:'daily'};h.target=t.t==='days'?{t:'days',days:[...new Set((t.days||[]).filter(x=>Number.isInteger(x)&&x>=0&&x<=6))].sort()}:t.t==='weekly'?{t:'weekly',n:clamp(parseInt(t.n)||1,1,7)}:{t:'daily'};
+  const t=d.target||{t:'daily'};h.target=t.t==='days'?{t:'days',days:[...new Set((t.days||[]).filter(x=>Number.isInteger(x)&&x>=0&&x<=6))].sort()}:t.t==='weekly'?{t:'weekly',n:clamp(parseInt(t.n)||1,1,7)}:t.t==='any'?{t:'any'}:{t:'daily'};
   if(h.target.t==='days'&&!h.target.days.length)throw'Pick at least one day for the schedule.';
   if(h.kind==='quit')h.target={t:'daily'};
   const taken=new Set();h.fields=fieldsOf(d).map(f=>{const o={id:f.id,type:FT[f.type]?f.type:'text',label:String(f.label||'').trim().slice(0,40)||FT[f.type]?.split(' (')[0]||'Field'};
@@ -198,7 +222,7 @@ function normHabit(d,isNew){
     if(o.m==='manual'){o.target=1;if(g.done)o.done=true;if(!String(g.title||'').trim())throw'Describe the milestone goal.'}else{const v=num(g.target);if(v==null||v<=0||v>1e7)throw`Set a target for the “${GM[o.m]}” goal.`;o.target=v}
     if(String(g.title||'').trim())o.title=String(g.title).trim().slice(0,80);if(isDate(g.from))o.from=g.from;if(isDate(g.by))o.by=g.by;if(o.from&&o.by&&o.by<o.from)throw'A goal’s deadline is before its start date.';return o});
   if(h.kind==='quit'||!h.fields.some(f=>f.type==='number'||f.type==='dur'))delete h.accumulate;else if(!d.accumulate)delete h.accumulate;else h.accumulate=true;
-  if(h.kind==='quit')delete h.freezes;else h.freezes=clamp(parseInt(d.freezes??2)||0,0,10);
+  if(h.kind==='quit'||h.target.t==='any')delete h.freezes;else h.freezes=clamp(parseInt(d.freezes??2)||0,0,10);
   if(isNew){h.created=TODAY;h.order=Math.max(0,...Object.values(S.habits).map(x=>+x.order||0))+1}
   if(!h.archived){delete h.archived;delete h.archivedAt}
   h.fields.forEach(f=>delete f._t);return JSON.parse(JSON.stringify(h));

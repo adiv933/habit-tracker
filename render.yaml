@@ -13,5 +13,13 @@ services:
         sync: false
       - key: SIGNUPS
         value: open
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        value: mailto:you@example.com
+      - key: CRON_SECRET
+        generateValue: true
       - key: SESSION_SECRET
         generateValue: true

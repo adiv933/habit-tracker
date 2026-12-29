@@ -1,6 +1,6 @@
 // Service worker: opens the app instantly (and offline) from cache, then refreshes the cache in the
 // background. API calls always go to the network. Bump VERSION to force-refresh every device.
-const VERSION = 'ht-v2';
+const VERSION = 'ht-v3';
 const SHELL = ['/', '/app.js', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png', '/theme.js'];
 
 self.addEventListener('install', (e) => {
@@ -35,4 +35,23 @@ self.addEventListener('fetch', (e) => {
       const r = await fetch(req); if (r.ok || r.type === 'opaque') c.put(req, r.clone()); return r;
     }));
   }
+});
+
+// Daily reminder notifications sent by the server.
+self.addEventListener('push', (e) => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data && e.data.text() }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Habit tracker', {
+    body: d.body || 'You have habits still open today.',
+    icon: '/icon-192.png', badge: '/icon-192.png', tag: d.tag || 'daily-reminder', renotify: true,
+    data: { url: d.url || '/' },
+  }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || '/';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
+    for (const c of cs) if (new URL(c.url).origin === location.origin) { c.focus(); return c.navigate ? c.navigate(url) : null; }
+    return self.clients.openWindow(url);
+  }));
 });

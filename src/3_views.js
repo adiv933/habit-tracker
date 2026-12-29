@@ -36,6 +36,7 @@ function logSummary(h,l){
 }
 function streakText(h,an,d){
   if(isQuit(h))return`${plural(an.cur,'day')} clean · best ${an.best}`;
+  if(isAny(h)){const w=wkStart(d);let c=0;for(let i=0;i<7;i++)if(dayInfo(h,addD(w,i)).v>=1)c++;return`Anytime · ${c} this week · ${an.done} total${an.cur>1?` · ${an.cur}-day run`:''}`}
   const t=T(h);let s=schedText(h);
   if(t.t==='weekly'){const wi=weekInfo(h,d);s=`${wi.c} of ${wi.eff||t.n||1} this week`;if(an.cur)s+=` · ${an.cur}-week streak`;return s}
   if(an.cur)s+=` · ${an.cur}-day streak`;return s;
@@ -56,7 +57,7 @@ function todayView(M){
   if(!M.act.length)return dateNav(D)+emptyHabits();
   const cards=M.act.map(h=>{const inf=dayInfo(h,D);const due=dueOn(h,D);const done=isQuit(h)?true:inf.skip||inf.v>=1;return{h,inf,due,done}});
   const dueL=cards.filter(c=>!isQuit(c.h)&&c.due&&!c.done),doneL=cards.filter(c=>c.done&&(c.due||isQuit(c.h)||c.inf.log)),
-        nd=cards.filter(c=>!dueL.includes(c)&&!doneL.includes(c));
+        anyL=cards.filter(c=>isAny(c.h)&&!dueL.includes(c)&&!doneL.includes(c)),nd=cards.filter(c=>!dueL.includes(c)&&!doneL.includes(c)&&!anyL.includes(c));
   const dueN=cards.filter(c=>c.due).length,okN=cards.filter(c=>c.due&&c.done).length;
   const xp=M.xpDay[D]||0;
   let msg;if(!dueN)msg='Nothing due '+(isT?'today':'this day')+' — log anything you did';else if(okN===dueN)msg=isT?'All done. Great day.':'Everything done that day.';else msg=`${dueN-okN} to go`;
@@ -65,6 +66,7 @@ function todayView(M){
    <div><h1>${esc(msg)}</h1><p>${fmtN(xp)} XP earned ${isT?'today':'this day'}${M.perfect.has(D)?' · perfect day':''}</p></div></div>`
    +(dueL.length?`<div class="sec"><h2>To do</h2><span class="mut">${dueL.length}</span></div><div class="stack">${dueL.map(c=>hcard(c,M)).join('')}</div>`:'')
    +(doneL.length?`<div class="sec"><h2>Done</h2><span class="mut">${doneL.length}</span></div><div class="stack">${doneL.map(c=>hcard(c,M)).join('')}</div>`:'')
+   +(anyL.length?`<div class="sec"><h2>Anytime</h2><span class="mut">log whenever you like</span></div><div class="stack">${anyL.map(c=>hcard(c,M)).join('')}</div>`:'')
    +(nd.length?`<div class="sec"><h2>Not due ${isT?'today':'this day'}</h2><span class="mut">log anyway</span></div><div class="stack nd">${nd.map(c=>hcard(c,M)).join('')}</div>`:'');
 }
 function dateNav(D){const isT=D===TODAY;const lab=isT?'Today':D===addD(TODAY,-1)?'Yesterday':fmtD(D);
@@ -77,7 +79,7 @@ function hcard(c,M){
     if(inf.slip){line='Slip logged — a fresh start. Best run: '+plural(an.best,'day');done=false}
     else line=D<startOf(h)?'Before you started':'Clean'+(D===TODAY?' so far today':'')+' · tap to log a slip';
   }else{
-    line=inf.log?logSummary(h,inf.log):(c.due?'':T(h).t==='weekly'&&weekInfo(h,D).eff>0&&weekInfo(h,D).c>=weekInfo(h,D).eff?'Week target met':D<startOf(h)?'Before you started':'');
+    line=inf.log?logSummary(h,inf.log):(c.due||isAny(h)?'':T(h).t==='weekly'&&weekInfo(h,D).eff>0&&weekInfo(h,D).c>=weekInfo(h,D).eff?'Week target met':D<startOf(h)?'Before you started':'');
     const tf=tgtF(h);
     if(tf&&!inf.skip){const g=h.goal,x=inf.x??0,gv=+g.v,u=tf.type==='dur'?'min':tf.type==='sets'?'kg':(tf.unit||'');
       if(g.op==='<='){const over=inf.log&&x>gv;extra=`<div class="bar" style="--c:${over?'var(--bad)':col}"><i style="width:${inf.log?clamp(x/gv,0,1)*100:0}%"></i></div><div class="tgt"><span>${inf.log?fmtN(x)+' / '+fmtN(gv)+' '+esc(u):'Limit '+fmtN(gv)+' '+esc(u)}</span><span>${inf.log?(over?'<b style="color:var(--bad)">Over by '+fmtN(x-gv)+'</b>':'Under the limit'):''}</span></div>`;p=inf.log&&!over?1:0}
@@ -189,6 +191,7 @@ function meView(M){
   const bc=['#ff4d8d','#8b5cf6','#ffb703','#06b6d4','#ff7a45','#10b981'];
   return`<div class="card" style="display:flex;gap:16px;align-items:center;margin-top:6px">${ring(lv.into/lv.need,'var(--acc)',84,9,`<text x="42" y="40" text-anchor="middle" font-family="Sora,sans-serif" font-weight="800" font-size="22" fill="currentColor">${lv.L}</text><text x="42" y="56" text-anchor="middle" font-size="10" fill="currentColor" opacity=".6">LEVEL</text>`)}
    <div><h2 style="font-size:22px">${esc(lv.title)}</h2><div class="mut" style="font-size:14px;margin-top:4px">${fmtN(lv.need-lv.into)} XP to level ${lv.L+1} · ${fmtN(M.xp)} XP total</div><div class="mut" style="font-size:13px;margin-top:2px">${M.perfect.size} perfect days · ${M.showed.size} days showed up · ${M.goalsDone} goals</div></div></div>
+   <div class="sec"><h2>Reminders</h2></div>${reminderCard()}
    <div class="sec"><h2>Look</h2></div>${lookCard()}
    <div class="sec"><h2>Badges</h2><span class="mut">${earned} of ${BDG.length}</span></div>
    <div class="bgs">${BDG.map((b,i)=>{const on=M.badges[b[0]];let pr='';if(!on&&b[4]){try{const[v,t]=b[4](M);pr=`${fmtN(Math.min(v,t))} / ${t}`}catch(e){}}return`<div class="bgi ${on?'':'off'}">${BICON(bc[i%bc.length])}<b>${esc(b[1])}</b><span>${esc(on?b[2]:pr||b[2])}</span></div>`}).join('')}</div>

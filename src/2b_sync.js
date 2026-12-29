@@ -12,7 +12,7 @@ const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 function saveCache(){lsSet(CK,{uid:UID,user:S.user,habits:S.habits,logs:S.logs,ver:VER,since:SINCE})}
 function loadCache(){const c=lsGet(CK,null);if(c){UID=c.uid||null;S.user=c.user||null;S.habits=c.habits||{};S.logs=c.logs||{};VER=c.ver||{};SINCE=c.since||0;S.cached=true}OUT=lsGet(QK,[])}
 /** a different account on this device: drop the previous account's copy and unsent changes */
-function switchUser(u){if(UID&&u&&UID===u.id){S.user=u;return}UID=u?u.id:null;S.user=u||null;S.habits={};S.logs={};VER={};SINCE=0;OUT=[];lsSet(QK,OUT);S.okH=S.okL=false;synced=false;saveCache();bump()}
+function switchUser(u){if(UID&&u&&UID===u.id){S.user=u;return}REM.loaded=false;UID=u?u.id:null;S.user=u||null;S.habits={};S.logs={};VER={};SINCE=0;OUT=[];lsSet(QK,OUT);S.okH=S.okL=false;synced=false;saveCache();bump()}
 class HttpErr extends Error{constructor(s,b){super('HTTP '+s);this.status=s;this.body=b}}
 async function api(method,url,body){
   if(method!=='GET'&&!body)body={};

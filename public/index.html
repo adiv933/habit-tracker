@@ -171,15 +171,24 @@ textarea.inp{min-height:76px;resize:vertical}
 <div id="shw" aria-hidden="true"><div class="back" data-act="closeSheet"></div><div id="sh" role="dialog" aria-modal="true"></div></div>
 
 <style>
-#toasts{position:fixed;left:0;right:0;bottom:calc(72px + env(safe-area-inset-bottom));z-index:60;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;padding:0 16px}
-.toast{pointer-events:auto;background:#24103d;color:#fff;border-radius:14px;padding:11px 14px 11px 16px;font-size:14.5px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;align-items:center;gap:12px;max-width:440px;animation:tin .25s ease-out}
-.toast.big{background:var(--band2)}
-.toast .ta{color:#ffb703;font-weight:700;min-height:32px;padding:0 6px}
-.toast b{color:#ffd166}
-@keyframes tin{from{transform:translateY(12px);opacity:0}}
+#toasts{position:fixed;left:0;right:0;bottom:calc(70px + env(safe-area-inset-bottom));z-index:60;display:flex;justify-content:center;padding:0 12px;pointer-events:none}
+.toast{pointer-events:auto;position:relative;overflow:hidden;width:100%;max-width:460px;min-height:54px;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 12px;border-radius:16px;background:color-mix(in srgb,var(--band) 72%,#000);color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.28);cursor:pointer;animation:tin .22s cubic-bezier(.2,.9,.3,1.2)}
+.toast.out{animation:tout .16s ease-in forwards}
+.toast .tic{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--ok);color:#fff}
+.toast .tic svg{width:17px;height:17px}
+.toast.err .tic{background:var(--bad)}.toast.party .tic{background:var(--sun);color:#2a1700}.toast.undo .tic,.toast.info .tic{background:rgba(255,255,255,.16)}
+.toast .tx{flex:1;min-width:0;font-size:15px;line-height:1.35;padding:6px 4px 6px 0}
+.toast .tx b{color:var(--sun)}
+.toast .ta{flex:none;min-height:44px;min-width:72px;padding:0 16px;border-radius:12px;background:rgba(255,255,255,.16);color:#fff;font-weight:700;font-size:15px}
+.toast .ta:active{background:rgba(255,255,255,.28)}
+.toast .tp{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--acc);transform-origin:left;animation:tbar linear forwards}
+@keyframes tin{from{transform:translateY(16px) scale(.97);opacity:0}}
+@keyframes tout{to{transform:translateY(10px);opacity:0}}
+@keyframes tbar{to{transform:scaleX(0)}}
+@media(min-width:700px){#toasts{bottom:calc(80px + env(safe-area-inset-bottom))}}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:55;width:100%;height:100%}
 </style>
-<div id="toasts" aria-live="polite"></div>
+<div id="toasts"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 
 <style>
@@ -211,6 +220,7 @@ textarea.inp{min-height:76px;resize:vertical}
 .rings{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 6px;scrollbar-width:none}
 .rings::-webkit-scrollbar{display:none}
 .rc{flex:none;width:104px;scroll-snap-align:start;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 6px 10px}
+.rc .rg{margin:0 auto}
 .rc .nm{font-size:12.5px;font-weight:600;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rc .sb{font-size:11.5px;color:var(--mut)}
 .cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px}

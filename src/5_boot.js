@@ -52,7 +52,7 @@ const A={
   // editor
   eColor:el=>{S.sheet.d.color=el.dataset.c;openSheet()},
   eKind:el=>{S.sheet.d.kind=el.dataset.v;openSheet()},
-  eSched:el=>{const d=S.sheet.d,v=el.dataset.v;d.target=v==='days'?{t:'days',days:d.target.days||[0,1,2,3,4]}:v==='weekly'?{t:'weekly',n:d.target.n||3}:{t:'daily'};openSheet()},
+  eSched:el=>{const d=S.sheet.d,v=el.dataset.v;d.target=v==='days'?{t:'days',days:d.target.days||[0,1,2,3,4]}:v==='weekly'?{t:'weekly',n:d.target.n||3}:v==='any'?{t:'any'}:{t:'daily'};openSheet()},
   eDay:el=>{const t=S.sheet.d.target,i=+el.dataset.i;t.days=(t.days||[]).includes(i)?t.days.filter(x=>x!==i):[...(t.days||[]),i].sort();openSheet()},
   eN:el=>{const t=S.sheet.d.target;t.n=clamp((t.n||1)+(+el.dataset.n),1,7);openSheet()},
   eFz:el=>{const d=S.sheet.d;d.freezes=clamp(freezesOf(d)+(+el.dataset.n),0,10);openSheet()},
@@ -67,8 +67,8 @@ const A={
   eArchive:async el=>{const sh=S.sheet,h=S.habits[sh.id];if(!h)return;const o={...h};if(el.dataset.v==='1'){o.archived=true;o.archivedAt=TODAY}else{delete o.archived;delete o.archivedAt}closeSheet();await put('habits',h.id,o);render();toast(el.dataset.v==='1'?`Archived <b>${esc(h.name)}</b> — its history still counts`:`Restored <b>${esc(h.name)}</b>`)},
   eDelAsk:()=>{S.sheet.confirmDel=true;openSheet();const b=$('#sh .body');b.scrollTop=b.scrollHeight},
   eDelNo:()=>{S.sheet.confirmDel=false;openSheet()},
-  eDelYes:async()=>{const id=S.sheet.id,h=S.habits[id];closeSheet();const ls=Object.keys(S.logs).filter(k=>S.logs[k]?.h===id);toast(`Deleting ${esc(h?.name||'habit')}…`);
-    for(const k of ls)await put('logs',k,null);await put('habits',id,null);render();toast('Habit deleted')},
+  eDelYes:async()=>{const id=S.sheet.id,h=S.habits[id];closeSheet();const ls=Object.keys(S.logs).filter(k=>S.logs[k]?.h===id);
+    for(const k of ls)await put('logs',k,null);await put('habits',id,null);render();toast(`Deleted <b>${esc(h?.name||'habit')}</b>`)},
   saveHabit:()=>saveHabit(),
   theme:el=>{const L=look();L.theme=el.dataset.v;try{localStorage.setItem('ht2027-look',JSON.stringify(L))}catch(e){}window.htApplyTheme(L.theme,L.mode);render()},
   mode:el=>{const L=look();L.mode=el.dataset.v;try{localStorage.setItem('ht2027-look',JSON.stringify(L))}catch(e){}window.htApplyTheme(L.theme,L.mode);render()},
@@ -76,6 +76,8 @@ const A={
   dl:()=>{try{const u=URL.createObjectURL(new Blob([backupJSON()],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=`habit-backup-${TODAY}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Backup downloaded')}catch(e){toast('Download didn’t work here. Try Copy JSON instead.')}},
   logout:()=>logout(false),
   logoutAll:()=>logout(true),
+  remToggle:()=>setReminder(!REM.on,$('#remTime')?.value),
+  remTest:async()=>{try{if(!REM.here)await subscribeHere();const r=await api('POST','/api/push/test',{tz:tzName()});toast(r.sent?'Test sent — check your notifications':'Couldn’t reach this device. Turn reminders off and on, then try again.')}catch(e){toast('Couldn’t send the test — check your connection.')}},
   pwOpen:()=>{S.sheet={k:'pw',err:''};openSheet()},
   pwGo:async()=>{const sh=S.sheet;try{await api('POST','/api/password',{current:$('#pw0').value,password:$('#pw1').value});closeSheet();toast('Password changed. Other devices are signed out.')}catch(e){sh.err=e.body?.error==='wrong_password'?'Your current password isn’t right.':e.body?.error==='weak_password'?'Use at least 8 characters.':'Couldn’t change it — check your connection.';openSheet()}},
   delAcctOpen:()=>{S.sheet={k:'delacct',err:''};openSheet()},
@@ -107,7 +109,7 @@ function onField(e){const el=e.target,sh=S.sheet;if(!sh)return;
   else if(f.type==='sets'){sh.touched=true;const e2=sh.v[f.id][+el.dataset.ei];if(p==='n'){e2.n=el.value;if(e.type==='change'){const lt=lastTimeEx(h,f,sh.d,e2.n),o=document.getElementById(`lt-${f.id}-${el.dataset.ei}`);if(o)o.textContent=lt?`Last time (${fmtDs(lt.d)}): ${lt.s.map(s=>fmtN(+s.w,1)+'×'+s.r).join(', ')}`:''}}else e2.s[+el.dataset.si][p]=el.value}
   else sh.v[f.id]=el.value;
   updateLive();saveUI()}
-document.addEventListener('input',onField);document.addEventListener('change',e=>{if(e.target.id==='rfile'){const fl=e.target.files?.[0];if(fl)fl.text().then(t=>{S.sheet.text=t;A.restoreCheck()});return}onField(e)});
+document.addEventListener('input',onField);document.addEventListener('change',e=>{if(e.target.id==='remTime'){const t=e.target.value;if(/^\d\d:\d\d$/.test(t)){if(REM.on)setReminder(true,t);else{REM.time=t}}return}if(e.target.id==='rfile'){const fl=e.target.files?.[0];if(fl)fl.text().then(t=>{S.sheet.text=t;A.restoreCheck()});return}onField(e)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sheet)closeSheet()});
 
 /* ================= boot ================= */

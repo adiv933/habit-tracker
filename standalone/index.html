@@ -165,15 +165,24 @@ textarea.inp{min-height:76px;resize:vertical}
 <div id="shw" aria-hidden="true"><div class="back" data-act="closeSheet"></div><div id="sh" role="dialog" aria-modal="true"></div></div>
 
 <style>
-#toasts{position:fixed;left:0;right:0;bottom:calc(72px + env(safe-area-inset-bottom));z-index:60;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;padding:0 16px}
-.toast{pointer-events:auto;background:#24103d;color:#fff;border-radius:14px;padding:11px 14px 11px 16px;font-size:14.5px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;align-items:center;gap:12px;max-width:440px;animation:tin .25s ease-out}
-.toast.big{background:var(--band2)}
-.toast .ta{color:#ffb703;font-weight:700;min-height:32px;padding:0 6px}
-.toast b{color:#ffd166}
-@keyframes tin{from{transform:translateY(12px);opacity:0}}
+#toasts{position:fixed;left:0;right:0;bottom:calc(70px + env(safe-area-inset-bottom));z-index:60;display:flex;justify-content:center;padding:0 12px;pointer-events:none}
+.toast{pointer-events:auto;position:relative;overflow:hidden;width:100%;max-width:460px;min-height:54px;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 12px;border-radius:16px;background:color-mix(in srgb,var(--band) 72%,#000);color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.28);cursor:pointer;animation:tin .22s cubic-bezier(.2,.9,.3,1.2)}
+.toast.out{animation:tout .16s ease-in forwards}
+.toast .tic{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--ok);color:#fff}
+.toast .tic svg{width:17px;height:17px}
+.toast.err .tic{background:var(--bad)}.toast.party .tic{background:var(--sun);color:#2a1700}.toast.undo .tic,.toast.info .tic{background:rgba(255,255,255,.16)}
+.toast .tx{flex:1;min-width:0;font-size:15px;line-height:1.35;padding:6px 4px 6px 0}
+.toast .tx b{color:var(--sun)}
+.toast .ta{flex:none;min-height:44px;min-width:72px;padding:0 16px;border-radius:12px;background:rgba(255,255,255,.16);color:#fff;font-weight:700;font-size:15px}
+.toast .ta:active{background:rgba(255,255,255,.28)}
+.toast .tp{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--acc);transform-origin:left;animation:tbar linear forwards}
+@keyframes tin{from{transform:translateY(16px) scale(.97);opacity:0}}
+@keyframes tout{to{transform:translateY(10px);opacity:0}}
+@keyframes tbar{to{transform:scaleX(0)}}
+@media(min-width:700px){#toasts{bottom:calc(80px + env(safe-area-inset-bottom))}}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:55;width:100%;height:100%}
 </style>
-<div id="toasts" aria-live="polite"></div>
+<div id="toasts"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 
 <style>
@@ -205,6 +214,7 @@ textarea.inp{min-height:76px;resize:vertical}
 .rings{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 6px;scrollbar-width:none}
 .rings::-webkit-scrollbar{display:none}
 .rc{flex:none;width:104px;scroll-snap-align:start;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 6px 10px}
+.rc .rg{margin:0 auto}
 .rc .nm{font-size:12.5px;font-weight:600;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rc .sb{font-size:11.5px;color:var(--mut)}
 .cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -356,6 +366,7 @@ let TODAY=today();
 const T=h=>h.target||{t:'daily'};
 const isQuit=h=>h.kind==='quit';
 const isWeekly=h=>!isQuit(h)&&T(h).t==='weekly';
+const isAny=h=>!isQuit(h)&&T(h).t==='any';
 const fieldsOf=h=>Array.isArray(h.fields)?h.fields:[];
 const goalsOf=h=>Array.isArray(h.goals)?h.goals:[];
 const fById=(h,id)=>fieldsOf(h).find(f=>f.id===id);
@@ -382,8 +393,8 @@ function startOf(h){const f=FIRST[h.id];const c=isDate(h.created)?h.created:TODA
 function endOf(h){if(!h.archived)return TODAY;const a=isDate(h.archivedAt)?h.archivedAt:TODAY;return a<TODAY?a:TODAY}
 const schedOn=(h,d)=>{const t=T(h);return t.t==='days'?(t.days||[]).includes(dow(d)):true};
 const logOf=(h,d)=>S.logs[d+'_'+h.id];
-function schedText(h){const t=T(h);if(isQuit(h))return'Quitting';if(t.t==='weekly')return`${t.n||1}× a week`;if(t.t==='days'){const d=(t.days||[]).slice().sort();if(d.length===7)return'Every day';if(d.length===5&&d.every(x=>x<5))return'Weekdays';if(d.length===2&&d[0]===5&&d[1]===6)return'Weekends';return d.map(x=>DOW[x]).join(' · ')||'No days picked'}return'Every day'}
-function freezesOf(h){if(isQuit(h))return 0;const n=h.freezes;return n==null?2:clamp(+n||0,0,10)}
+function schedText(h){const t=T(h);if(isQuit(h))return'Quitting';if(t.t==='weekly')return`${t.n||1}× a week`;if(t.t==='any')return'Anytime';if(t.t==='days'){const d=(t.days||[]).slice().sort();if(d.length===7)return'Every day';if(d.length===5&&d.every(x=>x<5))return'Weekdays';if(d.length===2&&d[0]===5&&d[1]===6)return'Weekends';return d.map(x=>DOW[x]).join(' · ')||'No days picked'}return'Every day'}
+function freezesOf(h){if(isQuit(h)||isAny(h))return 0;const n=h.freezes;return n==null?2:clamp(+n||0,0,10)}
 
 /** completion info for one habit on one day: v ∈ [0,1] or null (not applicable), skip, x (target value) */
 function dayInfo(h,d){
@@ -404,7 +415,7 @@ function weekInfo(h,d){
 }
 /** is the habit "due" on day d (for Today and for perfect days) */
 function dueOn(h,d){
-  if(isQuit(h))return false;
+  if(isQuit(h)||isAny(h))return false;
   if(d<startOf(h)||d>endOf(h))return false;
   if(T(h).t==='weekly'){const wi=weekInfo(h,d);return wi.eff>0&&wi.before<wi.eff}
   return schedOn(h,d);
@@ -419,6 +430,12 @@ function analyse(h){
   if(isQuit(h)){
     for(let d=st;d<=en;d=addD(d,1)){const i=dayInfo(h,d);if(i.v===1){run++;done++;if(run>best)best=run}else{run=0;slips++}str+=(i.v-str)*A_DAY}
     return{cur:run,best,str,done,slips,unit:'d',partial:0,skips:0};
+  }
+  if(isAny(h)){/* casual habit: streak = days in a row with an entry; strength = share of recent weeks with at least one */
+    const tw=wkStart(TODAY);
+    for(let d=st;d<=en;d=addD(d,1)){const i=dayInfo(h,d);if(i.v>=1){done++;run++;if(run>best)best=run}else if(d!==TODAY)run=0}
+    for(let w=wkStart(st);w<=en;w=addD(w,7)){let c=0;for(let k=0;k<7;k++){const x=addD(w,k);if(x>=st&&x<=en&&dayInfo(h,x).v>=1)c++}if(w===tw&&!c)continue;str+=((c?1:0)-str)*A_WEEK}
+    return{cur:run,best,str,done,partial:0,skips:0,unit:'d'};
   }
   if(T(h).t==='weekly'){
     const tw=wkStart(TODAY);
@@ -636,6 +653,7 @@ function logSummary(h,l){
 }
 function streakText(h,an,d){
   if(isQuit(h))return`${plural(an.cur,'day')} clean · best ${an.best}`;
+  if(isAny(h)){const w=wkStart(d);let c=0;for(let i=0;i<7;i++)if(dayInfo(h,addD(w,i)).v>=1)c++;return`Anytime · ${c} this week · ${an.done} total${an.cur>1?` · ${an.cur}-day run`:''}`}
   const t=T(h);let s=schedText(h);
   if(t.t==='weekly'){const wi=weekInfo(h,d);s=`${wi.c} of ${wi.eff||t.n||1} this week`;if(an.cur)s+=` · ${an.cur}-week streak`;return s}
   if(an.cur)s+=` · ${an.cur}-day streak`;return s;
@@ -656,7 +674,7 @@ function todayView(M){
   if(!M.act.length)return dateNav(D)+emptyHabits();
   const cards=M.act.map(h=>{const inf=dayInfo(h,D);const due=dueOn(h,D);const done=isQuit(h)?true:inf.skip||inf.v>=1;return{h,inf,due,done}});
   const dueL=cards.filter(c=>!isQuit(c.h)&&c.due&&!c.done),doneL=cards.filter(c=>c.done&&(c.due||isQuit(c.h)||c.inf.log)),
-        nd=cards.filter(c=>!dueL.includes(c)&&!doneL.includes(c));
+        anyL=cards.filter(c=>isAny(c.h)&&!dueL.includes(c)&&!doneL.includes(c)),nd=cards.filter(c=>!dueL.includes(c)&&!doneL.includes(c)&&!anyL.includes(c));
   const dueN=cards.filter(c=>c.due).length,okN=cards.filter(c=>c.due&&c.done).length;
   const xp=M.xpDay[D]||0;
   let msg;if(!dueN)msg='Nothing due '+(isT?'today':'this day')+' — log anything you did';else if(okN===dueN)msg=isT?'All done. Great day.':'Everything done that day.';else msg=`${dueN-okN} to go`;
@@ -665,6 +683,7 @@ function todayView(M){
    <div><h1>${esc(msg)}</h1><p>${fmtN(xp)} XP earned ${isT?'today':'this day'}${M.perfect.has(D)?' · perfect day':''}</p></div></div>`
    +(dueL.length?`<div class="sec"><h2>To do</h2><span class="mut">${dueL.length}</span></div><div class="stack">${dueL.map(c=>hcard(c,M)).join('')}</div>`:'')
    +(doneL.length?`<div class="sec"><h2>Done</h2><span class="mut">${doneL.length}</span></div><div class="stack">${doneL.map(c=>hcard(c,M)).join('')}</div>`:'')
+   +(anyL.length?`<div class="sec"><h2>Anytime</h2><span class="mut">log whenever you like</span></div><div class="stack">${anyL.map(c=>hcard(c,M)).join('')}</div>`:'')
    +(nd.length?`<div class="sec"><h2>Not due ${isT?'today':'this day'}</h2><span class="mut">log anyway</span></div><div class="stack nd">${nd.map(c=>hcard(c,M)).join('')}</div>`:'');
 }
 function dateNav(D){const isT=D===TODAY;const lab=isT?'Today':D===addD(TODAY,-1)?'Yesterday':fmtD(D);
@@ -677,7 +696,7 @@ function hcard(c,M){
     if(inf.slip){line='Slip logged — a fresh start. Best run: '+plural(an.best,'day');done=false}
     else line=D<startOf(h)?'Before you started':'Clean'+(D===TODAY?' so far today':'')+' · tap to log a slip';
   }else{
-    line=inf.log?logSummary(h,inf.log):(c.due?'':T(h).t==='weekly'&&weekInfo(h,D).eff>0&&weekInfo(h,D).c>=weekInfo(h,D).eff?'Week target met':D<startOf(h)?'Before you started':'');
+    line=inf.log?logSummary(h,inf.log):(c.due||isAny(h)?'':T(h).t==='weekly'&&weekInfo(h,D).eff>0&&weekInfo(h,D).c>=weekInfo(h,D).eff?'Week target met':D<startOf(h)?'Before you started':'');
     const tf=tgtF(h);
     if(tf&&!inf.skip){const g=h.goal,x=inf.x??0,gv=+g.v,u=tf.type==='dur'?'min':tf.type==='sets'?'kg':(tf.unit||'');
       if(g.op==='<='){const over=inf.log&&x>gv;extra=`<div class="bar" style="--c:${over?'var(--bad)':col}"><i style="width:${inf.log?clamp(x/gv,0,1)*100:0}%"></i></div><div class="tgt"><span>${inf.log?fmtN(x)+' / '+fmtN(gv)+' '+esc(u):'Limit '+fmtN(gv)+' '+esc(u)}</span><span>${inf.log?(over?'<b style="color:var(--bad)">Over by '+fmtN(x-gv)+'</b>':'Under the limit'):''}</span></div>`;p=inf.log&&!over?1:0}
@@ -814,9 +833,32 @@ function render(){
   saveUI();
 }
 /* ================= toasts + confetti ================= */
-function toast(html,opt={}){const el=document.createElement('div');el.className='toast'+(opt.big?' big':'');el.innerHTML=`<span>${html}</span>`;
-  if(opt.action){const b=document.createElement('button');b.className='ta';b.textContent=opt.action;b.onclick=()=>{opt.onAction();el.remove()};el.appendChild(b)}
-  $('#toasts').appendChild(el);while($('#toasts').children.length>3)$('#toasts').firstChild.remove();setTimeout(()=>el.remove(),opt.ms||(opt.action?6500:3800))}
+/* One toast at a time. A new message replaces the current one; celebrations queue up and play in turn.
+   Tap a toast to dismiss it. Toasts with an action (Undo) stay longer and show a countdown bar. */
+const TICON={ok:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',err:'<path d="M12 7v6M12 17h.01"/>',info:'<path d="M12 11v6M12 7h.01"/>',undo:'<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/>',party:'<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'};
+const TQ=[];let tCur=null;
+function toast(html,opt={}){
+  const kind=opt.kind||(opt.action?'undo':/couldn’t|didn’t|can’t|skipped|failed/i.test(html)?'err':/^wait|offline/i.test(html)?'info':'ok');
+  const item={html,opt:{...opt,kind}};
+  if(opt.queue){TQ.push(item);if(!tCur)nextToast();else if(!tCur.keep)tCur.shorten(1400);return}
+  showToast(item);/* queued celebrations still play after it */
+}
+function nextToast(){const it=TQ.shift();if(it)showToast(it);else tCur=null}
+function showToast({html,opt}){
+  const box=$('#toasts');if(tCur)tCur.gone();box.textContent='';
+  const ms=opt.ms||(opt.action?6000:opt.kind==='party'?2200:opt.kind==='err'?4500:2600);
+  const el=document.createElement('div');el.className='toast '+opt.kind;el.setAttribute('role',opt.kind==='err'?'alert':'status');
+  el.innerHTML=`<span class="tic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${TICON[opt.kind]||TICON.ok}</svg></span><span class="tx">${html}</span>${opt.action?'<span class="tp"></span>':''}`;
+  let timer=0,done=false;
+  const me={el,keep:!!opt.action,
+    gone(){if(done)return;done=true;clearTimeout(timer);el.remove()},
+    dismiss(){if(done)return;done=true;clearTimeout(timer);el.classList.add('out');setTimeout(()=>{el.remove();if(tCur===me){tCur=null;nextToast()}},170)},
+    shorten(n){clearTimeout(timer);timer=setTimeout(()=>me.dismiss(),n)}};
+  if(opt.action){const b=document.createElement('button');b.className='ta';b.type='button';b.textContent=opt.action;
+    b.addEventListener('click',e=>{e.stopPropagation();me.dismiss();opt.onAction()});el.appendChild(b);el.querySelector('.tp').style.animationDuration=ms+'ms'}
+  el.addEventListener('click',()=>me.dismiss());
+  box.appendChild(el);tCur=me;timer=setTimeout(()=>me.dismiss(),ms);
+}
 function confetti(){if(reduced())return;const c=$('#fx'),x=c.getContext('2d'),dpr=devicePixelRatio||1;c.width=innerWidth*dpr;c.height=innerHeight*dpr;x.scale(dpr,dpr);
   const cols=['#ff4d8d','#ffb703','#8b5cf6','#ffffff','#06b6d4','#ff7a45','#e83fd0'];const P=Array.from({length:140},()=>({x:innerWidth/2+(Math.random()-.5)*120,y:innerHeight*.35,vx:(Math.random()-.5)*11,vy:-Math.random()*12-4,r:Math.random()*Math.PI,vr:(Math.random()-.5)*.3,w:5+Math.random()*6,h:3+Math.random()*4,c:cols[Math.random()*cols.length|0]}));
   const t0=performance.now();const step=t=>{const k=(t-t0)/1800;x.clearRect(0,0,innerWidth,innerHeight);if(k>1)return;for(const p of P){p.vy+=.32;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.globalAlpha=1-k*k;x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore()}requestAnimationFrame(step)};requestAnimationFrame(step)}
@@ -832,7 +874,7 @@ function celebrate(a,b,D,extra=[]){
   if(b.all&&!a.all){msgs.push(D===TODAY?'<b>All done.</b> Great day.':`Everything done for ${esc(fmtD(D))}.`);party=true}
   for(const e of extra){msgs.push(e);party=true}
   if(party)confetti();
-  msgs.forEach((m,i)=>setTimeout(()=>toast(m,{big:true}),250+i*450));
+  msgs.forEach(m=>toast(m,{kind:'party',queue:true}));
 }
 
 /* ================= sheet frame ================= */
@@ -975,7 +1017,8 @@ function editSheet(sh){const d=sh.d,isNew=!sh.id,t=d.target,q=d.kind==='quit';co
   <div class="g3"><label class="fld"><span class="lbl">Name</span><input class="inp" ${bindIn('name',d.name)} maxlength="40" placeholder="e.g. Read"></label><label class="fld"><span class="lbl">Badge text</span><input class="inp" ${bindIn('label',d.label)} placeholder="1–3 chars" maxlength="12"></label></div>
   <div class="fld"><div class="lbl">Colour</div><div class="sw8">${COLORS.map(c=>`<button class="${okColor(d.color)===c?'on':''}" style="--c:${c}" data-act="eColor" data-c="${c}" aria-label="Colour ${c}"></button>`).join('')}</div></div>
   <div class="fld"><div class="lbl">Kind</div><div class="seg"><button class="${!q?'on':''}" data-act="eKind" data-v="build">Build — do more</button><button class="${q?'on':''}" data-act="eKind" data-v="quit">Quit — log slips</button></div>${q?'<p class="mini">Every day counts as clean automatically. You only log slips.</p>':''}</div>
-  ${q?'':`<div class="fld"><div class="lbl">Schedule</div><div class="seg"><button class="${t.t==='daily'?'on':''}" data-act="eSched" data-v="daily">Every day</button><button class="${t.t==='days'?'on':''}" data-act="eSched" data-v="days">Some days</button><button class="${t.t==='weekly'?'on':''}" data-act="eSched" data-v="weekly">N a week</button></div>
+  ${q?'':`<div class="fld"><div class="lbl">Schedule</div><div class="seg"><button class="${t.t==='daily'?'on':''}" data-act="eSched" data-v="daily">Daily</button><button class="${t.t==='days'?'on':''}" data-act="eSched" data-v="days">Some days</button><button class="${t.t==='weekly'?'on':''}" data-act="eSched" data-v="weekly">N a week</button><button class="${t.t==='any'?'on':''}" data-act="eSched" data-v="any">Anytime</button></div>
+   ${t.t==='any'?'<p class="mini">No schedule and nothing “due” — log it as often or as rarely as you like. Every entry still counts for XP, totals and goals.</p>':''}
    ${t.t==='days'?`<div class="days" style="margin-top:8px">${DOW.map((x,i)=>`<button class="${(t.days||[]).includes(i)?'on':''}" data-act="eDay" data-i="${i}">${x}</button>`).join('')}</div>`:''}
    ${t.t==='weekly'?`<div style="display:flex;align-items:center;gap:12px;margin-top:8px"><div class="step"><button data-act="eN" data-n="-1" aria-label="Fewer">−</button><span>${t.n||1}</span><button data-act="eN" data-n="1" aria-label="More">+</button></div><span class="mut">times a week, any days</span></div>`:''}</div>`}
   <div class="hsec">Fields <span class="mut" style="font:500 13px Inter;margin-left:auto">what you fill in each time</span></div>
@@ -985,7 +1028,7 @@ function editSheet(sh){const d=sh.d,isNew=!sh.id,t=d.target,q=d.kind==='quit';co
    ${meas.length?`<div class="fld"><select class="inp" data-b="goal.f" data-re="1" aria-label="Target field"><option value="">No daily target — any entry counts</option>${meas.map(f=>`<option value="${esc(f.id)}" ${g&&g.f===f.id?'selected':''}>${esc(f.label||FT[f.type])}</option>`).join('')}</select>
     ${gf?`<div class="seg" style="margin-top:8px"><button class="${g.op!=='<='?'on':''}" data-act="eOp" data-v=">=">At least</button><button class="${g.op==='<='?'on':''}" data-act="eOp" data-v="<=">At most (a limit)</button></div><div class="ug" style="margin-top:8px"><input class="inp" inputmode="decimal" placeholder="Value" ${bindIn('goal.v',g.v,'data-t="num"')}><span class="u">${esc(fUnit(gf))}</span></div><p class="mini">${g.op==='<='?'The day counts as done when you stay at or under this.':'The day counts as done when you reach this; less shows as partial progress.'}</p>`:''}</div>`:'<p class="mini">Add a Number, Time or Exercises field to set a daily target.</p>'}
    <div class="hsec">Options</div>
-   <div class="fld"><div class="lbl">Rest days per month <span class="mut">don’t break streaks</span></div><div class="step"><button data-act="eFz" data-n="-1" aria-label="Fewer">−</button><span>${freezesOf(d)}</span><button data-act="eFz" data-n="1" aria-label="More">+</button></div></div>
+   ${t.t==='any'?'':`<div class="fld"><div class="lbl">Rest days per month <span class="mut">don’t break streaks</span></div><div class="step"><button data-act="eFz" data-n="-1" aria-label="Fewer">−</button><span>${freezesOf(d)}</span><button data-act="eFz" data-n="1" aria-label="More">+</button></div></div>`}
    ${d.fields.some(f=>f.type==='number'||f.type==='dur')?`<button class="tg ${d.accumulate?'on':''}" data-act="eAcc"><span>Log several times a day<br><span class="mini" style="margin:0">Each entry adds to the day’s total (e.g. water)</span></span><span class="sw"></span></button>`:''}`}
   <div class="hsec" id="e-goals">Goals <span class="mut" style="font:500 13px Inter;margin-left:auto">tracked automatically</span></div>
   ${d.goals.map((x,i)=>goalEditor(d,x,i)).join('')||'<p class="mini" style="margin:0 0 10px">No goals yet. Add one: a total, a best single entry, days done, items finished, a streak, or a milestone you tick yourself.</p>'}
@@ -998,7 +1041,7 @@ const safeId=(s,taken)=>{let b=String(s||'').toLowerCase().normalize('NFKD').rep
 function normHabit(d,isNew){
   const name=String(d.name||'').trim().slice(0,40);if(!name)throw'Give the habit a name.';
   const h={...d,name};h.label=cut3(d.label)||graphemes(name)[0].toUpperCase();h.color=okColor(d.color);h.kind=d.kind==='quit'?'quit':'build';
-  const t=d.target||{t:'daily'};h.target=t.t==='days'?{t:'days',days:[...new Set((t.days||[]).filter(x=>Number.isInteger(x)&&x>=0&&x<=6))].sort()}:t.t==='weekly'?{t:'weekly',n:clamp(parseInt(t.n)||1,1,7)}:{t:'daily'};
+  const t=d.target||{t:'daily'};h.target=t.t==='days'?{t:'days',days:[...new Set((t.days||[]).filter(x=>Number.isInteger(x)&&x>=0&&x<=6))].sort()}:t.t==='weekly'?{t:'weekly',n:clamp(parseInt(t.n)||1,1,7)}:t.t==='any'?{t:'any'}:{t:'daily'};
   if(h.target.t==='days'&&!h.target.days.length)throw'Pick at least one day for the schedule.';
   if(h.kind==='quit')h.target={t:'daily'};
   const taken=new Set();h.fields=fieldsOf(d).map(f=>{const o={id:f.id,type:FT[f.type]?f.type:'text',label:String(f.label||'').trim().slice(0,40)||FT[f.type]?.split(' (')[0]||'Field'};
@@ -1013,7 +1056,7 @@ function normHabit(d,isNew){
     if(o.m==='manual'){o.target=1;if(g.done)o.done=true;if(!String(g.title||'').trim())throw'Describe the milestone goal.'}else{const v=num(g.target);if(v==null||v<=0||v>1e7)throw`Set a target for the “${GM[o.m]}” goal.`;o.target=v}
     if(String(g.title||'').trim())o.title=String(g.title).trim().slice(0,80);if(isDate(g.from))o.from=g.from;if(isDate(g.by))o.by=g.by;if(o.from&&o.by&&o.by<o.from)throw'A goal’s deadline is before its start date.';return o});
   if(h.kind==='quit'||!h.fields.some(f=>f.type==='number'||f.type==='dur'))delete h.accumulate;else if(!d.accumulate)delete h.accumulate;else h.accumulate=true;
-  if(h.kind==='quit')delete h.freezes;else h.freezes=clamp(parseInt(d.freezes??2)||0,0,10);
+  if(h.kind==='quit'||h.target.t==='any')delete h.freezes;else h.freezes=clamp(parseInt(d.freezes??2)||0,0,10);
   if(isNew){h.created=TODAY;h.order=Math.max(0,...Object.values(S.habits).map(x=>+x.order||0))+1}
   if(!h.archived){delete h.archived;delete h.archivedAt}
   h.fields.forEach(f=>delete f._t);return JSON.parse(JSON.stringify(h));
@@ -1075,7 +1118,7 @@ const A={
   // editor
   eColor:el=>{S.sheet.d.color=el.dataset.c;openSheet()},
   eKind:el=>{S.sheet.d.kind=el.dataset.v;openSheet()},
-  eSched:el=>{const d=S.sheet.d,v=el.dataset.v;d.target=v==='days'?{t:'days',days:d.target.days||[0,1,2,3,4]}:v==='weekly'?{t:'weekly',n:d.target.n||3}:{t:'daily'};openSheet()},
+  eSched:el=>{const d=S.sheet.d,v=el.dataset.v;d.target=v==='days'?{t:'days',days:d.target.days||[0,1,2,3,4]}:v==='weekly'?{t:'weekly',n:d.target.n||3}:v==='any'?{t:'any'}:{t:'daily'};openSheet()},
   eDay:el=>{const t=S.sheet.d.target,i=+el.dataset.i;t.days=(t.days||[]).includes(i)?t.days.filter(x=>x!==i):[...(t.days||[]),i].sort();openSheet()},
   eN:el=>{const t=S.sheet.d.target;t.n=clamp((t.n||1)+(+el.dataset.n),1,7);openSheet()},
   eFz:el=>{const d=S.sheet.d;d.freezes=clamp(freezesOf(d)+(+el.dataset.n),0,10);openSheet()},
@@ -1090,8 +1133,8 @@ const A={
   eArchive:async el=>{const sh=S.sheet,h=S.habits[sh.id];if(!h)return;const o={...h};if(el.dataset.v==='1'){o.archived=true;o.archivedAt=TODAY}else{delete o.archived;delete o.archivedAt}closeSheet();await put('habits',h.id,o);render();toast(el.dataset.v==='1'?`Archived <b>${esc(h.name)}</b> — its history still counts`:`Restored <b>${esc(h.name)}</b>`)},
   eDelAsk:()=>{S.sheet.confirmDel=true;openSheet();const b=$('#sh .body');b.scrollTop=b.scrollHeight},
   eDelNo:()=>{S.sheet.confirmDel=false;openSheet()},
-  eDelYes:async()=>{const id=S.sheet.id,h=S.habits[id];closeSheet();const ls=Object.keys(S.logs).filter(k=>S.logs[k]?.h===id);toast(`Deleting ${esc(h?.name||'habit')}…`);
-    for(const k of ls)await put('logs',k,null);await put('habits',id,null);render();toast('Habit deleted')},
+  eDelYes:async()=>{const id=S.sheet.id,h=S.habits[id];closeSheet();const ls=Object.keys(S.logs).filter(k=>S.logs[k]?.h===id);
+    for(const k of ls)await put('logs',k,null);await put('habits',id,null);render();toast(`Deleted <b>${esc(h?.name||'habit')}</b>`)},
   saveHabit:()=>saveHabit(),
   theme:el=>{const L=look();L.theme=el.dataset.v;try{localStorage.setItem('ht2027-look',JSON.stringify(L))}catch(e){}window.htApplyTheme(L.theme,L.mode);render()},
   mode:el=>{const L=look();L.mode=el.dataset.v;try{localStorage.setItem('ht2027-look',JSON.stringify(L))}catch(e){}window.htApplyTheme(L.theme,L.mode);render()},
