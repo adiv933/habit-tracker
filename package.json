@@ -1,0 +1,17 @@
+{
+  "name": "habit-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A private, phone-first habit and skill tracker. Node + Express + MongoDB.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "build": "sh build.sh",
+    "dev": "node --env-file=.env server.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "express": "^4.21.2",
+    "mongodb": "^6.12.0"
+  }
+}
